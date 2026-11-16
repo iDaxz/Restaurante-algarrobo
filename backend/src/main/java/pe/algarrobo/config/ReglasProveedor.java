@@ -3,6 +3,7 @@ package pe.algarrobo.config;
 import java.math.BigDecimal;
 import java.sql.Array;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.time.LocalTime;
 import java.util.HashSet;
 import java.util.List;
@@ -12,16 +13,19 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import pe.algarrobo.motor.Ahora;
 import pe.algarrobo.motor.Motor;
 import pe.algarrobo.motor.Reglas;
 
 @Component
 public class ReglasProveedor {
     private final JdbcClient jdbc;
+    private final Clock reloj;
     private final AtomicReference<Motor> motor = new AtomicReference<>();
 
-    public ReglasProveedor(JdbcClient jdbc) {
+    public ReglasProveedor(JdbcClient jdbc, Clock reloj) {
         this.jdbc = jdbc;
+        this.reloj = reloj;
     }
 
     public Motor motor() {
@@ -49,8 +53,8 @@ public class ReglasProveedor {
         List<Reglas.Mesa> mesas = jdbc.sql("SELECT id, asientos, nombre FROM mesas WHERE activa ORDER BY orden")
                 .query((rs, i) -> new Reglas.Mesa(rs.getString("id"), rs.getInt("asientos"), rs.getString("nombre")))
                 .list();
-        Set<java.time.LocalDate> fechasCerradas = new HashSet<>(jdbc.sql("SELECT fecha FROM dias_especiales WHERE fecha >= current_date - 1")
-                .query(java.time.LocalDate.class).list());
+        Set<java.time.LocalDate> fechasCerradas = new HashSet<>(jdbc.sql("SELECT fecha FROM dias_especiales WHERE fecha >= ?")
+                .param(Ahora.de(reloj).fecha().minusDays(1)).query(java.time.LocalDate.class).list());
         return jdbc.sql("SELECT * FROM configuracion WHERE id = 1")
                 .query((rs, i) -> new Reglas(turnos, mesas, dias(rs.getArray("dias_cerrados")),
                         rs.getInt("duracion_minutos"), rs.getInt("intervalo_minutos"), rs.getInt("ventana_dias"),

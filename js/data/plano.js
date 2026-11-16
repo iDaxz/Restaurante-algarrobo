@@ -1,14 +1,9 @@
-// Plano del comedor (ficticio) para elegir mesa: dos pisos, sus zonas y dónde va cada mesa.
-// Es solo dibujo: qué mesa está libre lo dice el servidor (o la demostración). Las posiciones son el
-// centro de cada mesa en % del plano (x de 0 a 100 a lo ancho, y de 0 a 100 a lo alto).
-// Una mesa nueva que el administrador agregue y no esté aquí aparece en "Otras mesas", sin perderse.
 
 export const PISOS = [
   {
     id: 'primero',
     nombre: 'Primer piso',
     corto: '1.er piso',
-    // Referencias dibujadas: muros con ventana, fogón, barra, entrada y escalera.
     referencias: [
       { tipo: 'ventana', x: 6, y: 3, ancho: 46, alto: 2.5, texto: 'Ventanal a la calle' },
       { tipo: 'fogon', x: 86, y: 8, ancho: 11, alto: 44, texto: 'Fogón a la vista' },
@@ -38,7 +33,6 @@ export const PISOS = [
   },
 ];
 
-/** Mesa → piso, zona y centro en el plano. */
 export const UBICACION_MESAS = {
   M1: { piso: 'primero', zona: 'ventana', x: 15, y: 26 },
   M2: { piso: 'primero', zona: 'ventana', x: 29, y: 26 },
@@ -56,7 +50,6 @@ export const UBICACION_MESAS = {
   M13: { piso: 'segundo', zona: 'terraza', x: 61, y: 64 },
 };
 
-/** "Junto al ventanal · 1.er piso", o null si la mesa no está en el plano. */
 export function ubicacionDe(mesaId) {
   const u = UBICACION_MESAS[mesaId];
   if (!u) return null;
@@ -65,10 +58,6 @@ export function ubicacionDe(mesaId) {
   return { piso, zona, texto: `${zona.nombre} · ${piso.corto}` };
 }
 
-/**
- * En pantallas angostas (menos de 640 px) el primer piso no cabe a lo ancho con mesas de 44 px:
- * se reparte en tres franjas (ventanal, fogón, salón) sobre el lienzo más alto. Mismas zonas y mesas.
- */
 export const PLANO_ANGOSTO = {
   primero: {
     referencias: [

@@ -26,13 +26,8 @@ import pe.algarrobo.motor.ErrorReserva;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 import pe.algarrobo.seguridad.UsuariosServicio;
 
-/**
- * Ajustes del panel (solo rol administrador: ver SeguridadConfig) y la carta pública.
- * Rutas públicas: GET /api/v1/carta y GET /api/v1/fotos/{id}.
- */
 @RestController
 public class AjustesControlador {
-
     private final AjustesServicio ajustes;
     private final CartaServicio carta;
     private final FotosServicio fotos;
@@ -62,8 +57,6 @@ public class AjustesControlador {
                 .header("Content-Security-Policy", "default-src 'none'; sandbox")
                 .body(a.bytes());
     }
-
-    // ---------- Horarios, políticas, mesas y días especiales ----------
 
     @GetMapping("/api/v1/admin/ajustes")
     public AjustesServicio.Ajustes leer() {

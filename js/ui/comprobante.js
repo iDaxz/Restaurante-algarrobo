@@ -1,6 +1,3 @@
-// Comprobante de una reserva: el mismo "boleto" de Mis reservas, listo para imprimir o guardar
-// como PDF y para compartir como imagen (PNG) con cualquier app del menú del sistema. La imagen no
-// lleva el correo ni el teléfono: es para enviarla a otras personas.
 
 import { RESERVAS, RESTAURANTE } from '../config/restaurante.js';
 import { aHora, aMinutos, formatoCorto, formatoLargo, sumarDias } from '../core/fechas.js';
@@ -18,7 +15,7 @@ const fmtMomento = new Intl.DateTimeFormat('es-PE', {
   day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima',
 });
 
-// ---------- Datos (funciones puras, probadas con node:test) ----------
+// ----- Datos -----
 
 export const textoEstado = (r) =>
   TEXTO_ESTADO_RESERVA[r.estado] + (r.confirmadaSimulada && r.estado === 'confirmada' ? ' (simulado)' : '');
@@ -34,7 +31,6 @@ export function textoMesa(r) {
   return r.mesaAsientos ? `Mesa para ${r.mesaAsientos}` : 'Se asigna al llegar';
 }
 
-/** Último momento para cambiar o cancelar: la llegada menos el plazo de cambios. */
 export function limiteDeCambios(r) {
   let minutos = aMinutos(r.hora) - RESERVAS.horasParaCambios * 60;
   let fecha = r.fecha;
@@ -42,7 +38,6 @@ export function limiteDeCambios(r) {
   return `${formatoCorto(fecha)} a las ${aHora(minutos)}`;
 }
 
-/** La ficha de la reserva. Sin contacto cuando se comparte con otras personas. */
 export function datosComprobante(r, { conContacto = true } = {}) {
   return [
     { titulo: 'Personas', valor: plural(r.personas, 'persona', 'personas') },
@@ -58,10 +53,6 @@ const nombreArchivo = (r, ext) => `algarrobo-${r.codigo}.${ext}`;
 
 // ---------- Imprimir o guardar como PDF ----------
 
-/**
- * Pinta el boleto en una hoja aparte y abre el diálogo de impresión del navegador, donde se puede
- * elegir "Guardar como PDF". Las reglas @media print muestran solo esta hoja.
- */
 export function imprimirComprobante(r) {
   document.querySelector('[data-comprobante-impresion]')?.remove();
   const dato = ({ titulo, valor, ancho, vacio }) =>
@@ -96,7 +87,7 @@ export function imprimirComprobante(r) {
   document.body.append(hoja);
   document.documentElement.classList.add('imprimiendo-comprobante');
   const tituloOriginal = document.title;
-  document.title = nombreArchivo(r, 'pdf').replace(/\.pdf$/, ''); // nombre sugerido al guardar como PDF
+  document.title = nombreArchivo(r, 'pdf').replace(/\.pdf$/, '');
 
   const limpiar = () => {
     document.documentElement.classList.remove('imprimiendo-comprobante');
@@ -145,7 +136,6 @@ function imagenDeMarca() {
   });
 }
 
-/** Dibuja el boleto (sin contacto) en un lienzo de 1080 px de ancho y devuelve un PNG. */
 export async function imagenComprobante(r) {
   await Promise.all([
     document.fonts.load('64px Calistoga'),
@@ -159,7 +149,6 @@ export async function imagenComprobante(r) {
   const UTIL = ANCHO - 2 * X;
   const datos = datosComprobante(r, { conContacto: false });
 
-  // Primero se mide el alto de los comentarios para dimensionar el lienzo.
   const medida = document.createElement('canvas').getContext('2d');
   medida.font = '600 32px Archivo';
   const comentario = datos.find((d) => d.titulo === 'Comentarios');
@@ -175,7 +164,6 @@ export async function imagenComprobante(r) {
   ctx.fillStyle = C.marfilLuz;
   ctx.fillRect(0, 0, ANCHO, ALTO);
 
-  // Marca: el mismo símbolo SVG de la página; si no carga, un círculo ají.
   const marca = await imagenDeMarca();
   if (marca) ctx.drawImage(marca, M, M + 4, 72, 72);
   else {
@@ -206,7 +194,6 @@ export async function imagenComprobante(r) {
   ctx.fillText('COMPROBANTE DE RESERVA', X, y);
   espaciado('0px');
 
-  // Estado, a la derecha de la etiqueta (el código ocupa su propia línea, sea cual sea su ancho)
   ctx.font = '800 26px Archivo';
   const estado = textoEstado(r);
   const anchoChip = ctx.measureText(estado).width + 64;
@@ -297,14 +284,6 @@ function descargar(blob, nombre) {
 const ICONO_COMPARTIR = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.4M8.2 13.2l7.6 4.4"/></svg>';
 const ICONO_IMPRIMIR = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3.5" y="9" width="17" height="8" rx="2"/><path d="M7 14h10v6.5H7z"/></svg>';
 
-/**
- * Devuelve { botones, opciones }: "Compartir" e "Imprimir o PDF", y un panel de respaldo que el
- * llamador coloca debajo de los botones. "Compartir" envía la imagen del boleto (no texto) con el
- * menú del sistema, así llega como foto a WhatsApp, Telegram, correo, etc. Si el navegador no
- * puede compartir archivos, el panel ofrece copiar la imagen (para pegarla) o descargarla.
- * `fuente` es la reserva o una función que la lee al momento, para que la imagen salga con el
- * estado actual (por ejemplo, ya confirmada).
- */
 export function accionesComprobante(fuente, { clase = 'btn btn-linea btn-chico' } = {}) {
   const leer = async () => (typeof fuente === 'function' ? fuente() : fuente);
   const idOpciones = `compartir-${Math.random().toString(36).slice(2, 9)}`;
@@ -314,8 +293,6 @@ export function accionesComprobante(fuente, { clase = 'btn btn-linea btn-chico' 
     setTimeout(() => { if (estadoAccion.textContent === mensaje) estadoAccion.textContent = ''; }, 5000);
   };
 
-  // La imagen se prepara al acercar el puntero o el foco al botón: el menú del sistema exige que
-  // share() se llame enseguida tras el toque, y dibujar el boleto toma unos milisegundos.
   let preparada = null;
   const preparar = () => {
     preparada = leer()
@@ -368,7 +345,6 @@ export function accionesComprobante(fuente, { clase = 'btn btn-linea btn-chico' 
       try {
         const archivo = await imagen();
         if (puedeCompartirImagen(archivo)) {
-          // Solo la imagen: con texto, varias apps descartan la foto y envían solo el mensaje.
           await navigator.share({ files: [archivo], title: `Reserva en ${RESTAURANTE.nombre}` });
           return;
         }

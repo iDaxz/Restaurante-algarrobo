@@ -1,8 +1,6 @@
-// Si el local está abierto ahora, a partir del resumen de hoy ({ cerrado, turnos }) y el minuto de Lima.
 
 import { aMinutos } from './fechas.js';
 
-/** Devuelve { abierto, turnoActual, texto } para el chip de estado del menú y de la banda "Hoy". */
 export function estadoDelLocal({ cerrado, turnos = [] }, minutos) {
   if (cerrado) return { abierto: false, turnoActual: null, texto: 'Hoy descansamos' };
   const actual = turnos.find((t) => minutos >= aMinutos(t.inicio) && minutos < aMinutos(t.fin));

@@ -1,6 +1,3 @@
-// Portada "Recién del fogón": las piezas se mueven un poco con el mouse, cada una a su profundidad
-// (--prof en el CSS), como si flotaran sobre la mesa. Solo con mouse y sin movimiento reducido.
-// La coreografía de entrada es CSS.
 
 import { $ } from './dom.js';
 

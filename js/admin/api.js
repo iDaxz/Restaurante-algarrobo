@@ -1,5 +1,3 @@
-// Cliente de la API del panel. Usa la cookie de sesión (HttpOnly, la pone el servidor) y devuelve en
-// cada petición que modifica datos el token CSRF que el servidor deja en la cookie XSRF-TOKEN.
 
 const BASE = '/api/v1';
 
@@ -14,13 +12,11 @@ export class ErrorPanel extends Error {
 
 const tokenCsrf = () => document.cookie.split('; ').find((c) => c.startsWith('XSRF-TOKEN='))?.slice(11) ?? '';
 
-/** Si la sesión caduca, el panel vuelve a la pantalla de acceso. */
 let alPerderSesion = () => {};
 export const siSePierdeLaSesion = (fn) => { alPerderSesion = fn; };
 
 export async function llamar(metodo, ruta, cuerpo) {
   let respuesta;
-  // Un FormData (subida de fotos) se envía tal cual: el navegador pone el tipo multipart y su separador.
   const esArchivo = cuerpo instanceof FormData;
   try {
     respuesta = await fetch(BASE + ruta, {

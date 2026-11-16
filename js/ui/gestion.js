@@ -1,4 +1,3 @@
-// Buscar, modificar y cancelar una reserva con su código y contacto.
 
 import { RESERVAS } from '../config/restaurante.js';
 import { formatoLargo } from '../core/fechas.js';

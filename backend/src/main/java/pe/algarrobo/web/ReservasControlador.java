@@ -28,15 +28,9 @@ import pe.algarrobo.motor.Solicitud;
 import pe.algarrobo.reservas.ReservaPublica;
 import pe.algarrobo.reservas.ReservaServicio;
 
-/**
- * API pública de reservas (docs/api-reservas.md). La cabecera X-Sesion identifica la pestaña del
- * navegador: sus propias mesas apartadas no la bloquean a ella.
- * El contacto nunca viaja en la URL: las consultas de una reserva van por POST con el contacto en el cuerpo.
- */
 @RestController
 @RequestMapping("/api/v1")
 public class ReservasControlador {
-
     private static final String SESION = "X-Sesion";
 
     private final ReservaServicio servicio;
@@ -49,7 +43,6 @@ public class ReservasControlador {
 
     // ---------- Configuración pública ----------
 
-    /** Lo que el navegador necesita para pintar el formulario: turnos, mesas, límites y políticas. */
     @GetMapping("/configuracion")
     public Object configuracion() {
         return reglas.reglas();
@@ -107,7 +100,6 @@ public class ReservasControlador {
         servicio.liberarRetencion(id, sesion);
     }
 
-    /** Libera la mesa apartada por esta sesión, sea cual sea (al salir de la página). */
     @DeleteMapping("/retenciones")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void liberarDeLaSesion(@RequestHeader(value = SESION, required = false) String sesion) {
@@ -136,10 +128,6 @@ public class ReservasControlador {
     public record ResultadoVarias(List<ReservaPublica> reservas, List<String> noEncontradas) {
     }
 
-    /**
-     * "Mis reservas" en una sola petición: hasta 20 pares código + contacto. Las que no coinciden
-     * se devuelven en noEncontradas (sin decir si el código existe con otro contacto).
-     */
     @PostMapping("/reservas/consultar-varias")
     public ResultadoVarias consultarVarias(@RequestBody ConsultaVarias c) {
         List<Consulta> pedidas = c.reservas() == null ? List.of() : c.reservas();

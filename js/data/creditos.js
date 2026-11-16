@@ -1,5 +1,3 @@
-// Créditos de las fotografías (Wikimedia Commons). Generado desde assets/img/platos/, norte/ y portada/ (meta.json).
-// Las fotos de platos llevan el mismo ajuste de color cálido aplicado para este sitio.
 export const CREDITOS = [
   {
     "archivo": "ceviche-de-mero.jpg",

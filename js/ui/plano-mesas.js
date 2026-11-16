@@ -1,23 +1,15 @@
-// Plano para elegir mesa, como las butacas de un cine. Dibuja el piso elegido con sus zonas y
-// referencias (ventanal, fogón, barra…) y una mesa por botón: libre (se puede tocar), ocupada,
-// "no es para tu grupo" o elegida. Elegir es opcional: "Que la casa elija" deja la asignación automática.
 
 import { PISOS, PLANO_ANGOSTO, UBICACION_MESAS, ubicacionDe } from '../data/plano.js';
 
 const angosto = matchMedia('(max-width: 639px)');
-/** El dibujo del piso según el ancho: algunos pisos tienen otra distribución en pantallas angostas. */
 const dibujo = (pisoId) => (angosto.matches && PLANO_ANGOSTO[pisoId]) || null;
 import { $, $$, h, plural } from './dom.js';
 
 const ESTADO_TEXTO = { libre: 'libre', ocupada: 'ocupada', 'no-sirve': 'no es para tu grupo', elegida: 'tu mesa' };
 
-/**
- * @param {{ alElegir: (id: string) => void, alDejarALaCasa: () => void }} acciones
- * @returns {{ el: HTMLElement, pintar: Function, cargando: Function, aviso: Function }}
- */
 export function crearPlano({ alElegir, alDejarALaCasa }) {
   let piso = PISOS[0].id;
-  let ultimo = null; // { mesas, elegida, porLaCasa, personas }
+  let ultimo = null;
 
   const pestanas = h('div', { class: 'plano-pisos', role: 'group', 'aria-label': 'Piso' },
     PISOS.map((p) => h('button', {
@@ -38,7 +30,6 @@ export function crearPlano({ alElegir, alDejarALaCasa }) {
   function botonMesa(m, estado) {
     const u = ubicacionDe(m.id);
     const nombre = m.nombre ? `${m.id} · ${m.nombre}` : m.id;
-    // Empieza con lo que se ve en la mesa (M9) para que el control por voz la encuentre.
     const etiqueta = `${nombre}${u ? `, ${u.zona.nombre}, ${u.piso.nombre.toLowerCase()}` : ''}, ${plural(m.asientos, 'asiento', 'asientos')}, ${ESTADO_TEXTO[estado]}`;
     const b = h('button', {
       type: 'button',
@@ -61,7 +52,6 @@ export function crearPlano({ alElegir, alDejarALaCasa }) {
   function pintar({ mesas, elegida, porLaCasa, personas }) {
     ultimo = { mesas, elegida, porLaCasa, personas };
     const estadoDe = (m) => (m.id === elegida ? 'elegida' : m.estado);
-    // Si la mesa elegida está en el otro piso, el plano se abre en ese piso la primera vez.
     const pisoDeElegida = UBICACION_MESAS[elegida]?.piso;
     if (pisoDeElegida && el.dataset.pisoMostrado !== `${elegida}`) {
       piso = pisoDeElegida;
@@ -80,7 +70,6 @@ export function crearPlano({ alElegir, alDejarALaCasa }) {
         h('span', {}, r.texto))),
       h('div', { class: 'plano-reserva-mesas', role: 'group', 'aria-label': `Mesas del ${p.nombre.toLowerCase()}` },
         mesas.filter((m) => UBICACION_MESAS[m.id]?.piso === piso).map((m) => botonMesa(m, estadoDe(m)))));
-    // Mesas que el administrador agregó y aún no están dibujadas en el plano.
     const sueltas = mesas.filter((m) => !UBICACION_MESAS[m.id]);
     otras.hidden = !sueltas.length;
     otras.replaceChildren(h('p', { class: 'plano-otras-titulo' }, 'Otras mesas'),
@@ -106,7 +95,6 @@ export function crearPlano({ alElegir, alDejarALaCasa }) {
     avisoEl.hidden = !texto;
   }
 
-  // Al girar el teléfono o cambiar el ancho, el plano se vuelve a dibujar con la distribución que toca.
   angosto.addEventListener('change', () => ultimo && pintar(ultimo));
 
   return { el, pintar, cargando, aviso };

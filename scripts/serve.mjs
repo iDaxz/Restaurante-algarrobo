@@ -1,7 +1,3 @@
-// Servidor estático mínimo para desarrollo local: node scripts/serve.mjs [carpeta] [puerto]
-// Las rutas /api/* se reenvían al backend (ALGARROBO_API, por defecto http://localhost:8080), así la
-// web de desarrollo ve los mismos datos que el panel. Si el backend está apagado, /api responde 404
-// y la web pasa sola a su modo de demostración.
 import { createServer, request } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve } from 'node:path';

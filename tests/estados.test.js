@@ -1,4 +1,3 @@
-// Pruebas del ciclo de vida de una reserva y de los errores con código.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

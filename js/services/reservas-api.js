@@ -1,12 +1,5 @@
-// Servicio de reservas contra la API REST (backend Spring Boot, docs/api-reservas.md).
-// Tiene la MISMA interfaz que js/services/reservas-demo.js: la interfaz no sabe cuál de los dos usa,
-// salvo por "esDemo" para ajustar algunos textos.
 //
-// "Mis reservas": el servidor no lista reservas por contacto (cualquiera podría ver las de otra persona
-// sabiendo su teléfono). Este navegador guarda solo los códigos y contactos de las reservas que hizo, y
-// las consulta todas juntas con POST /reservas/consultar-varias.
 //
-// crearServicioApi() recibe fetch, el almacenamiento y la base para poder probarlo sin navegador.
 
 import { RESERVAS } from '../config/restaurante.js';
 import { mesasCompatibles, normalizarContacto } from '../core/disponibilidad.js';
@@ -34,10 +27,6 @@ function idDeSesion(almacenSesion) {
 /** "12:00:00" → "12:00" */
 const hhmm = (hora) => String(hora).slice(0, 5);
 
-/**
- * Lleva la configuración del servidor (GET /configuracion) al objeto RESERVAS que usa la interfaz,
- * para que el formulario muestre los mismos turnos, mesas y límites que aplica el backend.
- */
 export function aplicarConfiguracion(config, destino = RESERVAS) {
   Object.assign(destino, {
     turnos: config.turnos.map((t) => ({ id: t.id, nombre: t.nombre, inicio: hhmm(t.inicio), fin: hhmm(t.fin) })),
@@ -55,21 +44,11 @@ export function aplicarConfiguracion(config, destino = RESERVAS) {
     umbralLimitado: config.umbralLimitado,
     maxReservasActivasPorContacto: config.maxReservasActivasPorContacto,
     retencionMinutos: config.retencionMinutos,
-    // Propio del navegador (el servidor no lo envía): cuánto tiempo se ven las reservas anteriores.
     diasHistorialCliente: config.diasHistorialCliente ?? destino.diasHistorialCliente ?? 30,
   });
   return destino;
 }
 
-/**
- * @param {object} opciones
- * @param {string} [opciones.base]        prefijo de la API ('/api/v1')
- * @param {typeof fetch} [opciones.fetch]
- * @param {Storage} [opciones.almacen]    dónde recordar los códigos propios (localStorage)
- * @param {Storage} [opciones.almacenSesion]  sessionStorage (identifica la pestaña)
- * @param {() => {fecha:string, minutos:number}} [opciones.reloj]
- * @param {typeof RESERVAS} [opciones.config]
- */
 export function crearServicioApi({
   base = '/api/v1',
   fetch: pedir = globalThis.fetch?.bind(globalThis),
@@ -139,7 +118,6 @@ export function crearServicioApi({
     try {
       almacen?.setItem(CLAVE_MIS_RESERVAS, JSON.stringify(lista));
     } catch {
-      // Sin almacenamiento la reserva igual queda en el servidor; solo no aparecerá en "Mis reservas".
     }
   }
 
@@ -152,7 +130,7 @@ export function crearServicioApi({
     guardarPropias(leerPropias().filter((x) => x.codigo !== codigo));
   }
 
-  /* ---------- Interfaz pública (la misma del servicio demo) ---------- */
+  /* ---------- Interfaz pública ---------- */
   return {
     esDemo: false,
     sesion,
@@ -164,11 +142,9 @@ export function crearServicioApi({
       oyentes.add(fn);
       return () => oyentes.delete(fn);
     },
-    /** Otra pestaña cambió la lista de reservas propias, o la página volvió a verse: hay que releer. */
     notificarCambioExterno(clave) {
       if (clave === CLAVE_MIS_RESERVAS || clave === null) avisar('otra-pestana');
     },
-    /** Al volver a la pestaña puede haber reservas confirmadas por el personal u horarios ocupados. */
     refrescar() {
       avisar('otra-pestana');
     },
@@ -193,7 +169,6 @@ export function crearServicioApi({
       return retencion;
     },
 
-    /** Libera la mesa apartada por esta pestaña. Sigue funcionando aunque la página se esté cerrando. */
     liberarRetencion() {
       if (!retencionActual) return;
       retencionActual = null;
@@ -210,28 +185,22 @@ export function crearServicioApi({
 
     async buscarReserva(codigo, contacto) {
       const reserva = await llamar('POST', '/reservas/consultar', { cuerpo: { codigo, contacto } });
-      // Si la persona la busca desde aquí, pasa a formar parte de "Mis reservas" en este navegador.
       recordar(reserva.codigo, reserva.contacto);
       return reserva;
     },
 
-    /** Reservas hechas (o consultadas) desde este navegador: primero las activas, y en cada grupo la más reciente arriba. */
     async listarMisReservas() {
       const ahora = reloj();
       const propias = leerPropias().slice(-20);
       if (!propias.length) return [];
-      // Una sola petición para todas: así abrir y refrescar el panel no gasta el cupo por IP.
       const { reservas, noEncontradas } = await llamar('POST', '/reservas/consultar-varias', { cuerpo: { reservas: propias } });
-      noEncontradas.forEach(olvidar); // ya no existen en el servidor
-      // Las anteriores y canceladas con más de config.diasHistorialCliente días se olvidan en este navegador.
+      noEncontradas.forEach(olvidar);
       const vigentes = reservas.filter((r) => sigueEnMisReservas(r, ahora, config));
       reservas.filter((r) => !vigentes.includes(r)).forEach((r) => olvidar(r.codigo));
-      // En el orden en que se hicieron (el de la lista guardada) para desempatar.
       const posicion = new Map(propias.map((x, i) => [x.codigo, i]));
       return ordenarMisReservas(vigentes.sort((x, y) => (posicion.get(x.codigo) ?? 0) - (posicion.get(y.codigo) ?? 0)));
     },
 
-    /** "Quitar de mi lista": la olvida este navegador; en el servidor sigue existiendo para el restaurante. */
     async olvidarReserva(codigo, estado) {
       if (ESTADOS_ACTIVOS.includes(estado)) {
         throw new ErrorReserva(CODIGOS.TRANSICION_INVALIDA, 'Esta reserva sigue activa: cancélala antes de quitarla de la lista.');
@@ -256,10 +225,6 @@ export function crearServicioApi({
   };
 }
 
-/**
- * Decide si hay backend: pide la configuración y, si responde, la aplica y devuelve el servicio.
- * Devuelve null si no hay API (por ejemplo, el sitio publicado en un hosting estático).
- */
 export async function conectarApi({ base = '/api/v1', espera = 2500, fetch: pedir = globalThis.fetch?.bind(globalThis), ...resto } = {}) {
   const controlador = new AbortController();
   const temporizador = setTimeout(() => controlador.abort(), espera);

@@ -15,13 +15,8 @@ import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 
-/**
- * La carta: la web pública la lee completa (los agotados se muestran con la etiqueta "Agotado", como en
- * el diseño de la carta); el administrador crea, edita, marca como agotados o borra platos. La foto es una de la galería del sitio (assets/img/platos) o una subida (/api/v1/fotos/{id}).
- */
 @Service
 public class CartaServicio {
-
     private static final Set<String> ETIQUETAS = Set.of("mas-vendido", "nuevo", "recomendado");
 
     private final JdbcClient jdbc;
@@ -35,7 +30,6 @@ public class CartaServicio {
     public record Categoria(String id, String nombre) {
     }
 
-    /** Misma forma que los platos de js/data/carta.js, para que la web los use sin cambios. */
     public record Plato(String id, String categoria, String nombre, String descripcion, String origen, String historia,
                         BigDecimal precio, String etiqueta, String foto, Boolean disponible) {
     }
@@ -153,7 +147,6 @@ public class CartaServicio {
                 .orElseThrow(() -> new ErrorReserva(CodigoError.NO_ENCONTRADA, "Ese plato no existe."));
     }
 
-    /** "Ají de gallina" → "aji-de-gallina"; si ya existe, "aji-de-gallina-2". */
     static String slug(String nombre) {
         String sinTildes = Normalizer.normalize(nombre, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
         String s = sinTildes.toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");

@@ -1,4 +1,3 @@
-// Flujo de reserva en cinco pasos: personas → día → hora → mesa (opcional, en el plano) → datos.
 
 import { RESERVAS } from '../config/restaurante.js';
 import { esContactoValido, mesasCompatibles } from '../core/disponibilidad.js';
@@ -31,7 +30,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
 
   const hoy = () => servicio.ahora().fecha;
 
-  // Textos que cambian si la reserva queda solo en este navegador (demo) o llega al servidor (API).
   const TEXTO = servicio.esDemo
     ? {
       enviar: 'Confirmar reserva de demostración',
@@ -58,14 +56,13 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     hora: null,
     estadosMes: {},
     edicion: null, // { codigo, contacto }
-    retencion: null, // { id, mesa, expira } mientras la mesa está apartada
-    mesaElegida: null, // la que la persona tocó en el plano; null = la elige la casa
+    retencion: null,
+    mesaElegida: null,
     enviando: false,
     pidiendoMes: 0,
     pidiendoHoras: 0,
   };
 
-  /* ---------- Mesa apartada mientras se completan los datos ---------- */
   const avisoRetencion = $('[data-retencion]', raiz);
   let cuentaAtras = null;
 
@@ -93,7 +90,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
       if (estado.hora !== hora) return;
       avisoRetencion.replaceChildren();
       if (error.codigo === CODIGOS.MESA_OCUPADA || error.codigo === CODIGOS.MESA_INVALIDA) {
-        // La mesa del plano ya no está: se vuelve a la que tenía apartada (o a la que elija la casa).
         await cargarPlano();
         plano.aviso(error.errores?.mesa ?? error.message);
         if (!estado.retencion) retener(hora);
@@ -135,13 +131,11 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     );
   }
 
-  // Al cerrar o salir de la página se libera la mesa apartada.
   window.addEventListener('pagehide', () => servicio.liberarRetencion());
 
   /* ---------- Cambios hechos en otras pestañas ---------- */
   let refresco = null;
   servicio.escuchar(({ motivo }) => {
-    // Solo interesa lo que cambia otra pestaña, y no mientras se envía o se muestra la confirmación.
     if (motivo !== 'otra-pestana' || estado.enviando || lista.hidden) return;
     clearTimeout(refresco);
     refresco = setTimeout(() => {
@@ -215,7 +209,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
       nombres.map((n, i) => h('span', { title: largos[i] }, n)));
 
     const desfase = (diaSemana(mes) + 6) % 7; // lunes primero
-    // En el mes actual se omiten las semanas que ya pasaron completas.
     const inicioSemanaHoy = sumarDias(hoy(), -((diaSemana(hoy()) + 6) % 7));
     const primerDia = mes === primerDiaMes(hoy()) && inicioSemanaHoy > mes ? diferenciaDias(mes, inicioSemanaHoy) : 0;
     const celdas = [];
@@ -296,7 +289,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     $('[data-paso-aviso="hora"]', raiz).textContent = '';
     actualizarPasoDatos();
     cargarHorarios().then(() => {
-      // Si llegó con una hora ya elegida (desde "Hoy" o al cambiar una reserva), se aparta la mesa.
       if (hora && estado.hora === hora && !estado.retencion) retener(hora);
     });
   }
@@ -390,7 +382,7 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     if (window.matchMedia('(max-width: 1023px)').matches) pasos.mesa.scrollIntoView({ block: 'start' });
   }
 
-  /* ---------- Paso 4: mesa en el plano (opcional) ---------- */
+  /* ---------- Paso 4 ---------- */
   const plano = crearPlano({
     alElegir: (id) => estado.hora && retener(estado.hora, id),
     alDejarALaCasa: () => estado.hora && retener(estado.hora),
@@ -504,7 +496,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     }
   });
 
-  /** Cada código de error tiene su lugar y su salida. */
   async function mostrarFallo(error) {
     const errores = error.errores ?? {};
     for (const nombre of ['nombre', 'contacto']) if (errores[nombre]) mostrarError(nombre, errores[nombre]);
@@ -512,7 +503,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     switch (error.codigo) {
       case CODIGOS.MESA_OCUPADA:
       case CODIGOS.MESA_INVALIDA: {
-        // La mesa del plano se ocupó mientras llenaba sus datos: se vuelve al plano con otra apartada.
         errorGeneral.textContent = '';
         estado.retencion = null;
         estado.mesaElegida = null;
@@ -523,7 +513,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
       }
       case CODIGOS.CONTACTO_DUPLICADO:
       case CODIGOS.LIMITE_RESERVAS: {
-        // El motivo ya se muestra bajo el campo de contacto; aquí solo el atajo para resolverlo.
         errorGeneral.replaceChildren(h('a', { href: '#mis-reservas', class: 'underline font-bold' }, 'Ver mis reservas'));
         campos.contacto.focus();
         return;
@@ -601,7 +590,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
     resultado.scrollIntoView({ block: 'start' });
   }
 
-  /** Confirmación simulada: cuando llega el momento, se vuelve a leer la reserva y se actualiza el estado. */
   let esperaConfirmacion = null;
   function esperarConfirmacion(reserva, estadoTexto, notaEstado) {
     clearTimeout(esperaConfirmacion);
@@ -615,7 +603,6 @@ export function iniciarReserva(servicio, { alVerGestion } = {}) {
           notaEstado.textContent = 'Confirmación simulada: en la versión real la confirma el personal del restaurante.';
         }
       } catch {
-        // si ya no existe (por ejemplo, se canceló), se deja el texto como estaba
       }
     }, Math.max(0, reserva.confirmarEn - Date.now()) + 300);
   }

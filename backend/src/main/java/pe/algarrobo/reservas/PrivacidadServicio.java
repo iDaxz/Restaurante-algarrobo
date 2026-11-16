@@ -13,15 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import pe.algarrobo.motor.Ahora;
 
-/**
- * Plazo de conservación de datos personales: pasados algarrobo.privacidad.meses-conservacion meses
- * desde la fecha de una reserva, se borran el nombre, el contacto y los comentarios (también en sus
- * avisos y en los motivos del historial). Quedan fecha, hora, personas, mesa y estado, que bastan
- * para las estadísticas del restaurante. Se ejecuta cada madrugada.
- */
 @Service
 public class PrivacidadServicio {
-
     public static final String ANONIMO = "anonimizado";
     private static final Logger log = LoggerFactory.getLogger(PrivacidadServicio.class);
 
@@ -35,7 +28,6 @@ public class PrivacidadServicio {
         this.meses = meses;
     }
 
-    /** Fecha a partir de la cual se conservan los datos: las reservas anteriores se anonimizan. */
     public LocalDate limite() {
         return Ahora.de(reloj).fecha().minusMonths(meses);
     }

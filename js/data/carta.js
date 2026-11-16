@@ -1,6 +1,3 @@
-// Carta de demostración. Platos reales de la cocina norteña; precios ficticios en soles.
-// "historia" resume la tradición conocida de cada plato; donde es un relato popular, lo dice.
-// En la etapa 3 llegará desde la API (GET /api/platos) con la misma forma.
 
 export const CATEGORIAS = [
   { id: 'entradas', nombre: 'Entradas' },
@@ -224,7 +221,6 @@ export const PLATOS = [
 
 ];
 
-// Para la pizarra "Hoy hay": tres platos por día de la semana (0 = domingo).
 export const PLATOS_DEL_DIA = {
   0: ['seco-de-chabelo', 'seco-de-cabrito', 'king-kong'],
   2: ['espesado', 'ceviche-de-mero', 'chicha-de-jora'],

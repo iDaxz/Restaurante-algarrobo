@@ -23,14 +23,8 @@ import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import pe.algarrobo.BaseDePrueba;
 
-/**
- * Panel del personal contra PostgreSQL: acceso con sesión y CSRF, bloqueo por intentos, cambios de
- * estado con historial y reservas registradas por teléfono (también grupos de varias mesas).
- * El administrador de prueba lo crea PrimerAdministrador con los datos de application-test.properties.
- */
 @AutoConfigureMockMvc
 class PanelTest extends BaseDePrueba {
-
     static final String CORREO = "admin@prueba.test";
     static final String CLAVE = "clave-de-prueba-larga";
 
@@ -40,14 +34,12 @@ class PanelTest extends BaseDePrueba {
     MockHttpSession sesion;
     Cookie xsrf;
 
-    /** Antes y después: la prueba de bloqueo no debe dejar la cuenta bloqueada para otras pruebas. */
     @BeforeEach
     @AfterEach
     void desbloquear() {
         jdbc.sql("UPDATE usuarios_admin SET intentos_fallidos = 0, bloqueado_hasta = NULL").update();
     }
 
-    /** Pide la cookie CSRF como lo hace el panel al abrirse. */
     Cookie pedirCsrf(MockHttpSession s) throws Exception {
         MvcResult r = mvc.perform(get("/api/v1/admin/sesion").session(s)).andExpect(status().isOk()).andReturn();
         Cookie c = r.getResponse().getCookie("XSRF-TOKEN");
@@ -63,7 +55,6 @@ class PanelTest extends BaseDePrueba {
         xsrf = pedirCsrf(sesion);
         MvcResult r = mvc.perform(conCsrf(post("/api/v1/admin/sesion")).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"%s\",\"clave\":\"%s\"}".formatted(correo, clave))).andReturn();
-        // La sesión se renueva al entrar: se sigue con la nueva y con el token CSRF nuevo.
         if (r.getRequest().getSession(false) instanceof MockHttpSession nueva) sesion = nueva;
         Cookie nuevo = r.getResponse().getCookie("XSRF-TOKEN");
         if (nuevo != null && !nuevo.getValue().isEmpty()) xsrf = nuevo;
@@ -123,7 +114,6 @@ class PanelTest extends BaseDePrueba {
                 .andExpect(jsonPath("$.historial[1].usuario").value("Admin de Prueba"))
                 .andExpect(jsonPath("$.avisos[1].motivo").value("confirmada"));
 
-        // completar antes de la hora de llegada no tiene sentido
         mvc.perform(conCsrf(post("/api/v1/admin/reservas/" + codigo + "/completar")))
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.codigo").value("TRANSICION_INVALIDA"));
 
@@ -132,7 +122,6 @@ class PanelTest extends BaseDePrueba {
                 .andExpect(jsonPath("$.reserva.estado").value("cancelada"))
                 .andExpect(jsonPath("$.historial[2].detalle").value("Cierre por evento privado"));
 
-        // el cliente lo ve en su consulta
         mvc.perform(post("/api/v1/reservas/consultar").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigo\":\"%s\",\"contacto\":\"987654321\"}".formatted(codigo)))
                 .andExpect(jsonPath("$.estado").value("cancelada"));
@@ -140,7 +129,6 @@ class PanelTest extends BaseDePrueba {
 
     @Test
     void noAsistioYCompletadaSoloDespuesDeLaHora() throws Exception {
-        // Una reserva de ayer, confirmada (insertada directamente: la web no deja reservar en el pasado)
         jdbc.sql("""
                 INSERT INTO reservas (codigo, fecha, hora, duracion_minutos, personas, mesa_id, turno_id, estado, nombre, contacto, contacto_normalizado)
                 VALUES ('ALG-PASAD', '2026-11-02', '20:00', 90, 2, 'M1', 'cena', 'confirmada', 'Luis', '911111111', '911111111')
@@ -168,7 +156,6 @@ class PanelTest extends BaseDePrueba {
                 .andExpect(jsonPath("$.length()").value(0));
         mvc.perform(get("/api/v1/admin/reservas?desde=2026-11-01&hasta=2027-03-01").session(sesion))
                 .andExpect(status().isBadRequest());
-        // buscando por texto se permite hasta un año
         mvc.perform(get("/api/v1/admin/reservas?desde=2026-05-01&hasta=2027-04-30&q=Ana").session(sesion))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2));
     }
@@ -186,14 +173,12 @@ class PanelTest extends BaseDePrueba {
                 .andExpect(jsonPath("$.reserva.mesas.length()").value(3))
                 .andExpect(jsonPath("$.reserva.mesas[0]").value("M14"));
 
-        // esas mesas ya no se ofrecen en la web
         mvc.perform(get("/api/v1/disponibilidad/dia?fecha=2026-11-07&personas=8"))
                 .andExpect(jsonPath("$[?(@.hora=='20:00')].estado").value("completo"));
         mvc.perform(get("/api/v1/admin/mesas?fecha=2026-11-07&hora=20:30").session(sesion))
                 .andExpect(jsonPath("$[?(@.id=='M12')].libre").value(false))
                 .andExpect(jsonPath("$[?(@.id=='M1')].libre").value(true));
 
-        // las anexas no aparecen como reservas sueltas en el panel
         mvc.perform(get("/api/v1/admin/reservas?desde=2026-11-07&hasta=2026-11-07").session(sesion))
                 .andExpect(jsonPath("$.length()").value(1));
     }
@@ -210,7 +195,6 @@ class PanelTest extends BaseDePrueba {
                         {"nombre":"Grupo","contacto":"955555555","fecha":"2026-11-07","hora":"20:30","personas":12,"mesas":["M12"]}
                         """))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("MESA_INVALIDA"));
-        // sin elegir mesas, para 4 personas se asigna una sola
         mvc.perform(conCsrf(post("/api/v1/admin/reservas")).contentType(MediaType.APPLICATION_JSON).content("""
                         {"nombre":"Pareja","contacto":"955555556","fecha":"2026-11-07","hora":"20:30","personas":4}
                         """))

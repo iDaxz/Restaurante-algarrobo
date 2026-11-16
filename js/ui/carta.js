@@ -1,10 +1,3 @@
-// Carta digital: todos los platos en una sola rejilla de cards, con los filtros a un lado
-// (buscador, categorías y "ocultar agotados") y una invitación a reservar. Cada card es la foto
-// del plato a sangre con el precio en un sello de maíz; al pasar el mouse sube la descripción.
-// Al filtrar, las cards se reacomodan con una transición de vista (si el navegador la tiene).
-// Se ven como mucho cuatro filas; el resto pasa a páginas que se recorren de lado (números,
-// flechas o deslizando el dedo sobre la rejilla), para que la carta no crezca sin fin.
-// Toda la card abre la ventana de detalle con la historia del plato.
 
 import { numerosDePagina } from '../core/paginas.js';
 import { CATEGORIAS, ETIQUETAS, PLATOS } from '../data/carta.js';
@@ -12,7 +5,6 @@ import { $, atributosFoto, h, plural, soles } from './dom.js';
 import { abrirPlato } from './plato-detalle.js';
 import { revelar } from './revelar.js';
 
-/** Nombre corto (filtro) y singular (rótulo de la card) de cada categoría. */
 const NOMBRES = {
   entradas: { corto: 'Entradas', uno: 'Entrada' },
   principales: { corto: 'Principales', uno: 'Plato principal' },
@@ -22,14 +14,12 @@ const NOMBRES = {
 };
 const nombres = (c) => NOMBRES[c.id] ?? { corto: c.nombre, uno: c.nombre };
 
-/** Minúsculas y sin tildes, para que "chabelo" encuentre "Chabelo" y "cafe" encuentre "café". */
 const normalizar = (texto) => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 const movimientoReducido = matchMedia('(prefers-reduced-motion: reduce)');
 const FILAS_POR_PAGINA = 4;
 const EASE_SALIDA = 'cubic-bezier(0.16, 1, 0.3, 1)';
 
-/** Devuelve { repintar }: vuelve a dibujar filtros y cards con los datos actuales de PLATOS, sin perder el filtro. */
 export function iniciarCarta() {
   const rejilla = $('[data-carta]');
   const filtros = $('[data-filtros]');
@@ -41,7 +31,6 @@ export function iniciarCarta() {
   const estado = { categoria: 'todas', texto: '', soloDisponibles: false, pagina: 0 };
   const paginas = h('nav', { class: 'carta-paginas', 'aria-label': 'Páginas de la carta', hidden: true });
   rejilla.after(paginas);
-  /** Columnas reales de la rejilla en este ancho (2, 3 o 4): cuatro filas de ellas forman una página. */
   const porPagina = () => getComputedStyle(rejilla).gridTemplateColumns.split(' ').length * FILAS_POR_PAGINA;
   let opciones;
   let botones;
@@ -56,7 +45,6 @@ export function iniciarCarta() {
     } }, 'Ver toda la carta'));
 
   function construir() {
-    // Si la categoría elegida ya no existe (la borró el administrador), se vuelve a toda la carta.
     if (estado.categoria !== 'todas' && !CATEGORIAS.some((c) => c.id === estado.categoria)) estado.categoria = 'todas';
     opciones = [{ id: 'todas', nombre: 'Toda la carta', corto: 'Toda la carta' },
       ...CATEGORIAS.map((c) => ({ ...c, corto: nombres(c).corto }))];
@@ -106,7 +94,6 @@ export function iniciarCarta() {
     ].filter(Boolean).join(' ');
   }
 
-  /** Flechas y números debajo de la rejilla; solo aparecen si hay más de una página. */
   function pintarPaginas(total) {
     paginas.hidden = total <= 1;
     if (total <= 1) return paginas.replaceChildren();
@@ -127,14 +114,12 @@ export function iniciarCarta() {
           onclick: () => irA(n),
         }, String(n + 1)))))),
       flechaPagina('siguiente', 'Página siguiente'));
-    // Tras cambiar de página, el foco sigue en el mismo control (o en el número activo si la flecha se apagó).
     if (enfocado) {
       const destino = $(`[data-ir="${enfocado}"]:not([disabled])`, paginas) ?? $('[aria-current="page"]', paginas);
       destino?.focus({ preventScroll: true });
     }
   }
 
-  /** Cambia de página deslizando la rejilla hacia el lado que corresponde. */
   async function irA(n) {
     const total = Math.max(1, Math.ceil(coincidentes().length / porPagina()));
     const destino = Math.min(Math.max(n, 0), total - 1);
@@ -147,7 +132,6 @@ export function iniciarCarta() {
     }
     estado.pagina = destino;
     aplicar();
-    // Si el comienzo de la carta quedó arriba de la pantalla, se vuelve a él para leer la página desde el principio.
     if (resultado.getBoundingClientRect().top < 0) resultado.scrollIntoView({ block: 'start', behavior: animar ? 'smooth' : 'auto' });
     rejilla.getAnimations().forEach((a) => a.cancel());
     if (animar) {
@@ -156,7 +140,6 @@ export function iniciarCarta() {
     }
   }
 
-  // Las cards se reacomodan con una transición de vista: cada una conserva su nombre de transición.
   function cambiar(modificar) {
     modificar();
     estado.pagina = 0;
@@ -172,7 +155,6 @@ export function iniciarCarta() {
   });
   disponibles?.addEventListener('change', () => cambiar(() => { estado.soloDisponibles = disponibles.checked; }));
 
-  // Deslizar el dedo de lado sobre la rejilla pasa de página (solo si el gesto es claramente horizontal).
   let toque = null;
   rejilla.addEventListener('touchstart', (e) => { toque = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
   rejilla.addEventListener('touchend', (e) => {
@@ -183,8 +165,6 @@ export function iniciarCarta() {
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) irA(estado.pagina + (dx < 0 ? 1 : -1));
   }, { passive: true });
 
-  // Si cambia el número de columnas (girar el teléfono, agrandar la ventana), la página se recalcula
-  // para seguir mostrando el primer plato que se estaba viendo.
   let tamanoAnterior = porPagina();
   for (const corte of ['(min-width: 640px)', '(min-width: 1280px)']) {
     matchMedia(corte).addEventListener('change', () => {
@@ -198,7 +178,6 @@ export function iniciarCarta() {
   aplicar();
   revelar(rejilla.querySelectorAll('.carta-card'));
 
-  // Al repintar, las cards nuevas aparecen ya visibles (sin la entrada al hacer scroll).
   return {
     repintar() {
       construir();
@@ -214,7 +193,6 @@ const etiqueta = (plato) =>
 
 const flecha = () => h('svg', { class: 'w-4 h-4', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.4', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', html: '<path d="M5 12h14M13 6l6 6-6 6"/>' });
 
-/** El nombre del plato es el botón: su área se estira a toda la card (ver .plato-abrir en CSS). */
 const botonAbrir = (plato) => h('button', {
   type: 'button',
   class: 'plato-abrir',
@@ -223,7 +201,6 @@ const botonAbrir = (plato) => h('button', {
   onclick: () => abrirPlato(plato.id),
 }, plato.nombre, h('span', { class: 'sr-only' }, ': ver descripción e historia'));
 
-/** Una card: foto a sangre, sello con el precio, etiquetas arriba y el nombre sobre un degradado. */
 function card(plato) {
   const categoria = CATEGORIAS.find((c) => c.id === plato.categoria);
   const especial = plato.categoria === 'especialidades';

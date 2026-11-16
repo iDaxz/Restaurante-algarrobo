@@ -1,4 +1,3 @@
-// Estado del local ("Abierto ahora · almuerzo hasta las 16:30") en el menú móvil, recalculado cada minuto.
 
 import { estadoDelLocal } from '../core/abierto.js';
 import { $, $$ } from './dom.js';

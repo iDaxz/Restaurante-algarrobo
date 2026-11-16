@@ -1,6 +1,5 @@
 package pe.algarrobo.motor;
 
-/** Códigos de error compartidos con el frontend (js/core/errores.js) y su estado HTTP. */
 public enum CodigoError {
     DATOS_INVALIDOS(400),
     GRUPO_GRANDE(422),

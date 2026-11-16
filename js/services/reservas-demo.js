@@ -1,10 +1,5 @@
 // Servicio de reservas de DEMOSTRACIÓN.
-// Imita la futura API REST (mismos métodos, respuestas asíncronas y con latencia), pero guarda las
-// reservas solo en este navegador (localStorage). Nada se envía al restaurante.
-// En la etapa 3 este archivo se sustituye por un cliente fetch() contra Spring Boot con la misma interfaz
-// (ver docs/api-reservas.md). Los errores llevan los mismos códigos que dará el servidor (js/core/errores.js).
 //
-// crearServicioDemo() recibe el almacenamiento, el reloj y la latencia para poder probarlo sin navegador.
 
 import { RESERVAS } from '../config/restaurante.js';
 import {
@@ -21,7 +16,7 @@ export { ErrorReserva };
 const CLAVE_RESERVAS = 'algarrobo.reservas.v1';
 const CLAVE_RETENCIONES = 'algarrobo.retenciones.v1';
 
-/* ---------- Reservas sembradas: ocupación ficticia pero estable para cada fecha ---------- */
+/* ---------- Reservas sembradas ---------- */
 
 function semilla(texto) {
   let h = 2166136261;
@@ -39,18 +34,16 @@ function aleatorio(semillaInicial) {
   };
 }
 
-// Ocupación objetivo por día de la semana (0 = domingo).
 const DEMANDA = [0.8, 0, 0.3, 0.38, 0.5, 0.74, 0.88];
 const TAMANOS = [2, 2, 2, 2, 3, 4, 4, 4, 5, 6, 6, 8];
 
-/** Reservas ficticias de otros clientes para una fecha. Siempre las mismas para la misma fecha. */
 export function reservasSembradas(fecha, config = RESERVAS) {
   const reservas = [];
   if (estaCerrado(fecha, config)) return reservas;
   const azar = aleatorio(semilla(fecha));
   let demanda = DEMANDA[new Date(`${fecha}T12:00:00Z`).getUTCDay()];
   if (esFeriado(fecha, config)) demanda = 0.97;
-  if (azar() < 0.07) demanda = 1; // de vez en cuando, un evento llena el día
+  if (azar() < 0.07) demanda = 1;
   for (const turno of config.turnos) {
     const factorTurno = turno.id === 'cena' ? 1.05 : 0.9;
     for (const hora of horariosDelTurno(turno, config)) {
@@ -71,9 +64,8 @@ export function reservasSembradas(fecha, config = RESERVAS) {
   return reservas;
 }
 
-/* ---------- Ayudas de entorno (navegador o pruebas) ---------- */
+/* ---------- Ayudas de entorno ---------- */
 
-/** Almacenamiento en memoria con la misma forma que localStorage. */
 export function almacenEnMemoria() {
   const datos = new Map();
   return {
@@ -90,7 +82,7 @@ function almacenDelNavegador() {
     globalThis.localStorage.removeItem(prueba);
     return globalThis.localStorage;
   } catch {
-    return null; // navegación privada estricta o almacenamiento bloqueado
+    return null;
   }
 }
 
@@ -112,16 +104,6 @@ const ALFABETO = 'ACDEFGHJKMNPQRTUVWXY34679';
 
 /* ---------- Fábrica del servicio ---------- */
 
-/**
- * @param {object} opciones
- * @param {Storage} [opciones.almacen]    dónde guardar (por defecto localStorage)
- * @param {string}  [opciones.sesion]     identifica esta pestaña (sus mesas retenidas no la bloquean a ella)
- * @param {() => {fecha:string, minutos:number}} [opciones.reloj]  hora de Lima
- * @param {() => number} [opciones.ahoraMs]   reloj en milisegundos para retenciones y confirmación simulada
- * @param {number|[number, number]} [opciones.latencia]  ms de espera simulada (fija o [mínimo, extra al azar])
- * @param {boolean} [opciones.sembrar]  incluir la ocupación ficticia de otros clientes (las pruebas la apagan)
- * @param {typeof RESERVAS} [opciones.config]
- */
 export function crearServicioDemo({
   almacen,
   sesion = idDeSesion(),
@@ -166,8 +148,6 @@ export function crearServicioDemo({
     }
   }
 
-  /* --- Reservas propias, con la confirmación simulada aplicada al leer --- */
-
   function leerPropias() {
     const lista = leer(CLAVE_RESERVAS);
     let cambio = false;
@@ -192,7 +172,7 @@ export function crearServicioDemo({
     avisar('reservas');
   };
 
-  /* --- Mesas retenidas (de esta y de otras pestañas) --- */
+  /* ---------- Mesas retenidas ---------- */
 
   function leerRetenciones() {
     const ahora = ahoraMs();
@@ -202,7 +182,6 @@ export function crearServicioDemo({
     return vigentes;
   }
 
-  /** Todo lo que ocupa mesa en una fecha, visto desde esta pestaña (sus propias retenciones no cuentan). */
   function ocupacionDe(fecha, { excluir } = {}) {
     const retenidasAjenas = leerRetenciones()
       .filter((h) => h.fecha === fecha && h.sesion !== sesion)
@@ -242,7 +221,6 @@ export function crearServicioDemo({
     };
   }
 
-  /** Lanza el error de validación con sus alternativas, si el problema es el horario. */
   function fallarValidacion(resultado, solicitud, ahora, excluir, mensaje) {
     const alternativas = resultado.errores.hora && solicitud.fecha && solicitud.hora
       ? buscarAlternativas(solicitud.fecha, solicitud.hora, solicitud.personas, (f) => ocupacionDe(f, { excluir }), ahora, config)
@@ -259,7 +237,6 @@ export function crearServicioDemo({
     return i;
   }
 
-  /** Solo las reservas pendientes o confirmadas (y aún no pasadas) admiten cambios. */
   function exigirActiva(reserva, ahora, accion) {
     const estado = estadoVisible(reserva, ahora, config);
     if (!ESTADOS_ACTIVOS.includes(estado)) {
@@ -270,7 +247,7 @@ export function crearServicioDemo({
   const turnoDe = (hora) => config.turnos.find((t) => horariosDelTurno(t, config).includes(hora));
   const momentoConfirmacion = () => ahoraMs() + config.confirmacionSimuladaSegundos * 1000;
 
-  /* ---------- API pública (misma forma que tendrá el cliente REST) ---------- */
+  /* ---------- API pública ---------- */
   return {
     esDemo: true,
     sesion,
@@ -278,17 +255,14 @@ export function crearServicioDemo({
     mesasPara: (personas) => mesasCompatibles(personas, config).length,
     ahora: () => reloj(),
 
-    /** Suscribirse a cambios (esta pestaña u otras). Devuelve la función para dejar de escuchar. */
     escuchar(fn) {
       oyentes.add(fn);
       return () => oyentes.delete(fn);
     },
-    /** Lo llama la página cuando otra pestaña modifica el almacenamiento. */
     notificarCambioExterno(clave) {
       if (clave === CLAVE_RESERVAS || clave === CLAVE_RETENCIONES || clave === null) avisar('otra-pestana');
     },
 
-    /** Estado de cada día de un mes para un grupo: { 'AAAA-MM-DD': estado } */
     async consultarMes(fechaDelMes, personas, { excluir } = {}) {
       await esperar();
       const ahora = reloj();
@@ -306,7 +280,6 @@ export function crearServicioDemo({
       return horariosDelDia(fecha, personas, ocupacionDe(fecha, { excluir }), reloj(), { config });
     },
 
-    /** Para "Hoy en la cocina": mesas libres en el mejor horario restante de cada turno de hoy. */
     async resumenDeHoy() {
       const ahora = reloj();
       const fecha = ahora.fecha;
@@ -327,16 +300,11 @@ export function crearServicioDemo({
       return { fecha, cerrado: false, turnos };
     },
 
-    /**
-     * Aparta una mesa durante config.retencionMinutos mientras la persona completa sus datos.
-     * Reemplaza cualquier retención anterior de esta pestaña. Devuelve { id, mesa, expira } o lanza HORARIO_LLENO.
-     */
     async retenerMesa(fecha, hora, personas, { excluir, mesa: elegida } = {}) {
       await esperar();
       liberarMisRetenciones();
       let mesa;
       if (elegida) {
-        // Mismas reglas que al reservar (tamaño y libre), con datos de relleno para nombre y contacto.
         const v = validarSolicitud({ nombre: 'Reserva', contacto: '999999999', fecha, hora, personas, mesa: elegida },
           ocupacionDe(fecha, { excluir }), reloj(), { excluirCodigo: excluir, config });
         if (!v.ok) throw new ErrorReserva(v.codigo, Object.values(v.errores)[0] ?? 'No pudimos apartar esa mesa.', { errores: v.errores });
@@ -357,13 +325,11 @@ export function crearServicioDemo({
       return { id: retencion.id, mesa: mesa.id, expira: retencion.expira };
     },
 
-    /** Estado de cada mesa a esa hora para el plano (lo que aparta esta pestaña cuenta como libre). */
     async consultarMesas(fecha, hora, personas, { excluir } = {}) {
       await esperar();
       return estadoDeMesas(ocupacionDe(fecha, { excluir }), personas, hora, { config });
     },
 
-    /** Libera la mesa apartada por esta pestaña (al cambiar de hora, salir o terminar). */
     liberarRetencion() {
       liberarMisRetenciones();
     },
@@ -372,7 +338,6 @@ export function crearServicioDemo({
       await esperar();
       const ahora = reloj();
       const propias = leerPropias();
-      // En el backend estas comprobaciones y el guardado van en la misma transacción.
       const resultado = validarSolicitud(solicitud, ocupacionDe(solicitud.fecha), ahora, { config });
       if (!resultado.ok) fallarValidacion(resultado, solicitud, ahora, undefined, 'No pudimos registrar la reserva.');
 
@@ -406,10 +371,6 @@ export function crearServicioDemo({
       return publica(propias[buscarPropia(propias, codigo, contacto)]);
     },
 
-    /**
-     * Reservas hechas en este navegador: primero las activas, y en cada grupo la más reciente arriba.
-     * Las anteriores y canceladas con más de config.diasHistorialCliente días se borran del navegador.
-     */
     async listarMisReservas() {
       await esperar();
       const ahora = reloj();
@@ -419,7 +380,6 @@ export function crearServicioDemo({
       return ordenarMisReservas(vigentes.map(publica));
     },
 
-    /** "Quitar de mi lista": solo reservas que ya no están activas (una activa se cancela, no se borra). */
     async olvidarReserva(codigo) {
       await esperar();
       const ahora = reloj();
@@ -443,7 +403,6 @@ export function crearServicioDemo({
         throw new ErrorReserva(CODIGOS.FUERA_DE_PLAZO_CAMBIOS,
           `Solo se puede modificar hasta ${config.horasParaCambios} horas antes de la llegada.`);
       }
-      // La mesa anterior no se arrastra: o la persona eligió una en el plano o la casa asigna de nuevo.
       const solicitud = { ...actual, ...cambios, mesa: cambios.mesa ?? null };
       const resultado = validarSolicitud(solicitud, ocupacionDe(solicitud.fecha, { excluir: actual.codigo }), ahora, { config });
       if (!resultado.ok) fallarValidacion(resultado, solicitud, ahora, actual.codigo, 'No pudimos cambiar la reserva.');
@@ -453,8 +412,6 @@ export function crearServicioDemo({
         throw new ErrorReserva(reglas.codigo, reglas.mensaje, { errores: { contacto: reglas.mensaje } });
       }
 
-      // Modificar no es una transición de estado: es una nueva solicitud sobre la misma reserva,
-      // por eso vuelve a quedar pendiente hasta que el restaurante la confirme.
       const { confirmadaSimulada, ...base } = solicitud;
       propias[i] = {
         ...base,

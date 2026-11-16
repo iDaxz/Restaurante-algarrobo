@@ -21,10 +21,8 @@ import com.jayway.jsonpath.JsonPath;
 
 import pe.algarrobo.BaseDePrueba;
 
-/** La API de punta a punta contra PostgreSQL: mismas respuestas que espera el frontend. */
 @AutoConfigureMockMvc
 class ApiReservasTest extends BaseDePrueba {
-
     @Autowired
     MockMvc mvc;
 
@@ -149,7 +147,6 @@ class ApiReservasTest extends BaseDePrueba {
 
     @Test
     void menosDeTresHorasAntesNoSePuedeCambiar() throws Exception {
-        // Hoy martes a las 12:30, y son las 10:00
         String codigo = codigoDe(crear(reserva("987654321", "2026-11-03", "12:30", 2), "s-plazo"));
         mvc.perform(post("/api/v1/reservas/" + codigo + "/cancelar").contentType(MediaType.APPLICATION_JSON).content("{\"contacto\":\"987654321\"}"))
                 .andExpect(status().isUnprocessableContent())
@@ -171,7 +168,6 @@ class ApiReservasTest extends BaseDePrueba {
 
         crear(reserva("911111111", "2026-11-04", "20:00", 8), "otra-sesion").andExpect(status().isConflict());
         crear(reserva("987654321", "2026-11-04", "20:00", 8), "sesion-duena").andExpect(status().isCreated());
-        // al reservar, la retención de esa sesión se libera
         org.assertj.core.api.Assertions.assertThat(jdbc.sql("SELECT count(*) FROM retenciones").query(Long.class).single()).isZero();
     }
 
@@ -184,7 +180,6 @@ class ApiReservasTest extends BaseDePrueba {
         mvc.perform(post("/api/v1/retenciones").header("X-Sesion", "sesion-plano").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fecha\":\"2026-11-04\",\"hora\":\"20:00\",\"personas\":4,\"mesa\":\"M9\"}"))
                 .andExpect(status().isCreated()).andExpect(jsonPath("$.mesa").value("M9"));
-        // Para otra sesión esa mesa está ocupada y no puede apartarla.
         mvc.perform(get("/api/v1/disponibilidad/mesas?fecha=2026-11-04&hora=20:00&personas=4").header("X-Sesion", "otra-sesion"))
                 .andExpect(jsonPath("$[?(@.id=='M9')].estado").value("ocupada"));
         mvc.perform(post("/api/v1/retenciones").header("X-Sesion", "otra-sesion").contentType(MediaType.APPLICATION_JSON)
@@ -233,7 +228,6 @@ class ApiReservasTest extends BaseDePrueba {
                 "/package.json", "/backend/pom.xml"}) {
             mvc.perform(get(privado)).andExpect(status().isNotFound());
         }
-        // Salir de la carpeta con ../ lo rechaza el cortafuegos de Spring Security antes de llegar a los archivos.
         mvc.perform(get("/js/../backend/pom.xml")).andExpect(status().isBadRequest());
     }
 

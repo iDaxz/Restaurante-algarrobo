@@ -17,14 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 
-/**
- * Comprueba correo y contraseña del personal. Tras MAX_FALLOS intentos seguidos la cuenta queda
- * bloqueada BLOQUEO. El mensaje de error es el mismo exista o no el correo, y se compara siempre
- * contra un hash bcrypt para que el tiempo de respuesta no lo delate.
- */
 @Service
 public class AccesoServicio {
-
     static final int MAX_FALLOS = 5;
     static final Duration BLOQUEO = Duration.ofMinutes(15);
     private static final Logger log = LoggerFactory.getLogger(AccesoServicio.class);
@@ -41,7 +35,6 @@ public class AccesoServicio {
         this.hashFalso = cifrado.encode("contraseña que no corresponde a nadie");
     }
 
-    /** Usuario autenticado con su rol, listo para guardar en la sesión. */
     @Transactional(propagation = Propagation.REQUIRES_NEW, noRollbackFor = ErrorReserva.class)
     public Authentication autenticar(String correo, String clave) {
         String limpio = correo == null ? "" : correo.strip().toLowerCase();

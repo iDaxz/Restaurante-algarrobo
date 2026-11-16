@@ -11,9 +11,7 @@ import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
-/** El límite por IP, sin base de datos: cupos pequeños (reservar 3, apartar 5, consultar 4). */
 class LimitePorIpFiltroTest {
-
     final Clock reloj = Clock.fixed(Instant.parse("2026-11-03T15:00:10Z"), ZoneOffset.UTC);
     final LimitePorIpFiltro filtro = new LimitePorIpFiltro(3, 5, 4, 2, reloj);
 
@@ -30,7 +28,6 @@ class LimitePorIpFiltroTest {
         for (int i = 0; i < 3; i++) assertThat(pedir("POST", "/api/v1/reservas", "10.0.0.1")).isEqualTo(200);
         assertThat(pedir("POST", "/api/v1/reservas/ALG-AAAAA/cancelar", "10.0.0.1")).isEqualTo(429);
         assertThat(pedir("PATCH", "/api/v1/reservas/ALG-AAAAA", "10.0.0.1")).isEqualTo(429);
-        // Otra IP, u otro tipo de acción de la misma IP, tienen su propio cupo
         assertThat(pedir("POST", "/api/v1/reservas", "10.0.0.2")).isEqualTo(200);
         assertThat(pedir("POST", "/api/v1/reservas/consultar", "10.0.0.1")).isEqualTo(200);
         assertThat(pedir("POST", "/api/v1/retenciones", "10.0.0.1")).isEqualTo(200);

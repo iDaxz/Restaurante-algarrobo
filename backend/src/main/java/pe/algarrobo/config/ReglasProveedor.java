@@ -15,13 +15,8 @@ import org.springframework.stereotype.Component;
 import pe.algarrobo.motor.Motor;
 import pe.algarrobo.motor.Reglas;
 
-/**
- * Lee la configuración del restaurante (tablas configuracion, turnos y mesas) y la mantiene en
- * memoria. El panel llamará a recargar() cuando el personal la cambie (etapa 3d).
- */
 @Component
 public class ReglasProveedor {
-
     private final JdbcClient jdbc;
     private final AtomicReference<Motor> motor = new AtomicReference<>();
 
@@ -54,7 +49,6 @@ public class ReglasProveedor {
         List<Reglas.Mesa> mesas = jdbc.sql("SELECT id, asientos, nombre FROM mesas WHERE activa ORDER BY orden")
                 .query((rs, i) -> new Reglas.Mesa(rs.getString("id"), rs.getInt("asientos"), rs.getString("nombre")))
                 .list();
-        // Solo los días especiales desde ayer en adelante: los pasados ya no influyen en nada.
         Set<java.time.LocalDate> fechasCerradas = new HashSet<>(jdbc.sql("SELECT fecha FROM dias_especiales WHERE fecha >= current_date - 1")
                 .query(java.time.LocalDate.class).list());
         return jdbc.sql("SELECT * FROM configuracion WHERE id = 1")

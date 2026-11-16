@@ -8,14 +8,8 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/**
- * Crea el primer administrador al arrancar, SOLO si todavía no hay ningún usuario y se configuraron
- * algarrobo.admin.correo y algarrobo.admin.clave (en config/local.properties o en las variables de
- * entorno ALGARROBO_ADMIN_CORREO y ALGARROBO_ADMIN_CLAVE). La contraseña nunca está en el código.
- */
 @Component
 public class PrimerAdministrador implements ApplicationRunner {
-
     static final int LARGO_MINIMO = 12;
     private static final Logger log = LoggerFactory.getLogger(PrimerAdministrador.class);
 

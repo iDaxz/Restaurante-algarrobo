@@ -1,9 +1,7 @@
-// Aparición al hacer scroll: cada bloque sube suavemente la primera vez que entra en pantalla.
-// Lo que ya está visible al cargar no se oculta nunca, y con movimiento reducido no se anima nada.
 
 const reducido = matchMedia('(prefers-reduced-motion: reduce)');
-const ESCALON = 80;      // ms entre piezas que entran juntas
-const MAX_ESCALONES = 5; // tope para que un grupo largo no tarde demasiado
+const ESCALON = 80;
+const MAX_ESCALONES = 5;
 
 let observador = null;
 
@@ -19,7 +17,6 @@ function crearObservador() {
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
 }
 
-/** Prepara los elementos para aparecer. Solo afecta a los que están por debajo de la pantalla. */
 export function revelar(elementos) {
   if (reducido.matches || !('IntersectionObserver' in window)) return;
   observador ??= crearObservador();

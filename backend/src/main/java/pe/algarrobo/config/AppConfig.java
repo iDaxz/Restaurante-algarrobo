@@ -11,15 +11,9 @@ import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/**
- * Reloj (inyectable para las pruebas), tareas programadas y la página pública.
- * Solo se publican index.html, admin.html, legal.html, js/ y assets/ de la carpeta del sitio: el resto (backend/, docs/,
- * node_modules/, credenciales) nunca se sirve.
- */
 @Configuration
 @EnableScheduling
 public class AppConfig implements WebMvcConfigurer {
-
     private final String carpetaSitio;
 
     public AppConfig(@Value("${algarrobo.sitio.carpeta}") String carpetaSitio) {

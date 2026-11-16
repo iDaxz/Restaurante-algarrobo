@@ -1,8 +1,3 @@
-// Nosotros y "Lo que llega del norte".
-// El camino: una ruta SVG que pasa por el centro de cada foto (se vuelve a trazar si cambia el tamaño)
-// y se dibuja al bajar. Un viajero la recorre a la altura del 60 % de la pantalla y, cuando llega a
-// una parada, su foto se abre como un lente. Con movimiento reducido el camino aparece entero y quieto.
-// La tira: la franja elegida se despliega; en escritorio al pasar el cursor, y siempre con toque o teclado.
 
 import { $, $$ } from './dom.js';
 
@@ -21,19 +16,17 @@ function iniciarCamino() {
   const paradas = $$('[data-parada]', camino);
   const reducido = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let largo = 0;
-  let muestras = []; // { largo, y } a lo largo del camino, para saber dónde va el viajero
-  let llegadas = []; // en qué punto del camino está cada parada
+  let muestras = [];
+  let llegadas = [];
 
   if (!reducido) camino.classList.add('con-recorrido');
 
-  // Las fotos se piden cuando el camino está a una pantalla y media, no al llegar a cada parada.
   new IntersectionObserver(([e], obs) => {
     if (!e.isIntersecting) return;
     $$('img', camino).forEach((img) => { img.loading = 'eager'; });
     obs.disconnect();
   }, { rootMargin: '150% 0px' }).observe(camino);
 
-  /** El camino baja de foto en foto con curvas suaves y termina en la caja "Hoy". */
   function trazar() {
     const caja = camino.getBoundingClientRect();
     const relativo = (el, alArriba = false) => {
@@ -56,7 +49,6 @@ function iniciarCamino() {
     fondo.setAttribute('d', d);
     recorrido.setAttribute('d', d);
     largo = recorrido.getTotalLength();
-    // Con la sección aún sin medidas el camino queda vacío: no hay nada que muestrear todavía.
     if (!largo) { muestras = []; llegadas = puntos.map(() => Infinity); return; }
     recorrido.style.strokeDasharray = `${largo}`;
     muestras = Array.from({ length: 241 }, (_, i) => {
@@ -66,7 +58,6 @@ function iniciarCamino() {
     llegadas = puntos.map((p) => largoEnY(p.y));
   }
 
-  /** El camino siempre baja, así que a cada altura le corresponde un punto del recorrido. */
   function largoEnY(y) {
     if (y <= 0) return 0;
     const i = muestras.findIndex((m) => m.y >= y);
@@ -88,8 +79,6 @@ function iniciarCamino() {
     const punto = recorrido.getPointAtLength(recorridoHasta);
     viajero.style.transform = `translate(${punto.x}px, ${punto.y}px)`;
     camino.classList.toggle('en-marcha', recorridoHasta > 0);
-    // Una parada, una vez alcanzada, queda abierta aunque se vuelva a subir.
-    // La foto se abre recién cuando ya está descargada: si no, el lente se abriría sobre un hueco vacío.
     paradas.forEach((p, i) => {
       if (recorridoHasta < llegadas[i] - 2 || p.classList.contains('llego')) return;
       const img = $('img', p);
@@ -125,14 +114,12 @@ function iniciarTira() {
 
   franjas.forEach((franja, i) => {
     botones[i].addEventListener('click', () => abrir(franja));
-    // Con cursor se abre al detenerse un instante encima: así cruzar la tira no la hace saltar.
     let espera;
     franja.addEventListener('mouseenter', () => {
       if (!conCursor.matches) return;
       espera = setTimeout(() => abrir(franja), 140);
     });
     franja.addEventListener('mouseleave', () => clearTimeout(espera));
-    // Flechas para pasar de una franja a otra con el teclado.
     botones[i].addEventListener('keydown', (e) => {
       const paso = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
       if (!paso) return;

@@ -18,10 +18,8 @@ import pe.algarrobo.motor.Alternativas;
 import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 
-/** Todas las respuestas de error tienen la forma de ErrorReserva.toJSON() del frontend. */
 @RestControllerAdvice
 public class ManejadorErrores {
-
     private static final Logger log = LoggerFactory.getLogger(ManejadorErrores.class);
 
     public record CuerpoError(String codigo, String mensaje, Map<String, String> errores, Alternativas alternativas) {
@@ -63,7 +61,6 @@ public class ManejadorErrores {
         return respuesta(CodigoError.ARCHIVO_INVALIDO, "Elige una imagen.", Map.of("archivo", "Elige una imagen."), null);
     }
 
-    /** Cualquier otro fallo: se registra completo en el log, pero al cliente no se le dan detalles internos. */
     @ExceptionHandler(Exception.class)
     ResponseEntity<CuerpoError> inesperado(Exception e) {
         log.error("Error inesperado", e);

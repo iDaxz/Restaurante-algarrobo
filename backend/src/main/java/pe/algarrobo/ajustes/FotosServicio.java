@@ -23,15 +23,8 @@ import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 
-/**
- * Fotos de la carta: la galería del sitio (assets/img/platos/*.jpg) y las que sube el administrador.
- * Una subida se acepta solo si su contenido es de verdad JPEG, PNG o WebP (se mira la firma del archivo,
- * no el nombre ni el tipo que dice el navegador), pesa hasta 3 MB y, si es JPEG o PNG, se puede decodificar.
- * SVG y cualquier otro formato se rechazan: podrían llevar código.
- */
 @Service
 public class FotosServicio {
-
     static final int MAXIMO_BYTES = 3 * 1024 * 1024;
     static final int MAXIMO_LADO = 6000;
     private static final String PREFIJO_GALERIA = "assets/img/platos/";
@@ -59,7 +52,6 @@ public class FotosServicio {
                 .list());
     }
 
-    /** Fotos que ya trae el sitio. */
     public List<String> predeterminadas() {
         if (!Files.isDirectory(carpetaGaleria)) return List.of();
         try (Stream<Path> archivos = Files.list(carpetaGaleria)) {
@@ -73,7 +65,6 @@ public class FotosServicio {
         }
     }
 
-    /** Una foto de plato válida es de la galería o una subida que existe. */
     public boolean esValida(String foto) {
         if (foto.startsWith(PREFIJO_GALERIA)) return predeterminadas().contains(foto);
         if (foto.matches("^/api/v1/fotos/\\d{1,18}$")) {
@@ -139,7 +130,6 @@ public class FotosServicio {
         return galeria();
     }
 
-    /** Tipo según la firma del archivo (los primeros bytes), no según el nombre. */
     static Optional<String> tipoReal(byte[] b) {
         if (b.length >= 3 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8 && (b[2] & 0xFF) == 0xFF) return Optional.of("image/jpeg");
         byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
@@ -149,7 +139,6 @@ public class FotosServicio {
         return Optional.empty();
     }
 
-    /** Solo el nombre (sin carpetas), con caracteres simples; se usa para mostrarlo, nunca como ruta. */
     static String nombreSeguro(String original) {
         String base = original == null ? "" : original.replace('\\', '/');
         base = base.substring(base.lastIndexOf('/') + 1).replaceAll("[^\\p{L}\\p{N} ._-]", "").strip();

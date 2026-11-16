@@ -2,12 +2,7 @@ package pe.algarrobo.motor;
 
 import java.util.Map;
 
-/**
- * Error de negocio con la misma forma que ErrorReserva del frontend:
- * { codigo, mensaje, errores: {campo: mensaje}, alternativas }.
- */
 public class ErrorReserva extends RuntimeException {
-
     private final CodigoError codigo;
     private final Map<String, String> errores;
     private final Alternativas alternativas;

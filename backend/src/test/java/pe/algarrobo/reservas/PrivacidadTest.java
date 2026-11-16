@@ -9,9 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 import pe.algarrobo.BaseDePrueba;
 
-/** Plazo de conservación: a los 12 meses de su fecha, una reserva pierde nombre, contacto y comentarios. */
 class PrivacidadTest extends BaseDePrueba {
-
     @Autowired
     PrivacidadServicio privacidad;
 
@@ -34,7 +32,6 @@ class PrivacidadTest extends BaseDePrueba {
 
     @Test
     void lasReservasDeHaceMasDeUnAnoPierdenSusDatosPersonalesYLasRecientesNo() {
-        // Hoy, en las pruebas, es el 3 de noviembre de 2026: el límite es el 3 de noviembre de 2025.
         insertar("ALG-AAAAA", "2025-11-02");
         insertar("ALG-CCCCC", "2025-11-03");
 
@@ -44,14 +41,13 @@ class PrivacidadTest extends BaseDePrueba {
         assertThat(vieja.get("nombre")).isEqualTo("Cliente anónimo");
         assertThat(vieja.get("contacto")).isEqualTo(PrivacidadServicio.ANONIMO);
         assertThat(vieja.get("comentarios")).isEqualTo("");
-        assertThat(((Number) vieja.get("personas")).intValue()).isEqualTo(4); // lo útil para estadísticas se conserva
+        assertThat(((Number) vieja.get("personas")).intValue()).isEqualTo(4);
         assertThat(vieja.get("estado")).isEqualTo("completada");
         assertThat(jdbc.sql("SELECT destino FROM avisos WHERE codigo = 'ALG-AAAAA'").query(String.class).single()).isEqualTo(PrivacidadServicio.ANONIMO);
         assertThat(jdbc.sql("SELECT detalle FROM reservas_historial WHERE codigo = 'ALG-AAAAA'").query(String.class).optional()).isEmpty();
 
         assertThat(fila("ALG-CCCCC").get("nombre")).isEqualTo("Ana Quispe");
 
-        // Volver a ejecutar no cambia nada más
         assertThat(privacidad.anonimizarAntiguas()).isZero();
     }
 }

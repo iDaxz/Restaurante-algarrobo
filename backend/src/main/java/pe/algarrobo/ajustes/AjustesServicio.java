@@ -27,15 +27,8 @@ import pe.algarrobo.reservas.ReservaRepositorio;
 import pe.algarrobo.reservas.ReservaServicio;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 
-/**
- * Ajustes del restaurante desde el panel (solo administradores): políticas, turnos, mesas y días
- * especiales. Antes de guardar se comprueba con las reglas nuevas que ninguna reserva futura quede
- * fuera (un horario que deja de existir, una mesa desactivada…); si alguna queda, no se guarda y se
- * dice cuáles son. Cada cambio queda en cambios_config y el motor se recarga al instante.
- */
 @Service
 public class AjustesServicio {
-
     private final JdbcClient jdbc;
     private final ReglasProveedor reglas;
     private final ReservaRepositorio repo;
@@ -126,7 +119,7 @@ public class AjustesServicio {
                 && actual.toleranciaMinutos() == p.toleranciaMinutos()
                 && actual.maxReservasActivasPorContacto() == p.maxReservasActivasPorContacto()
                 && actual.retencionMinutos() == p.retencionMinutos() && actual.diasCerrados().equals(Set.copyOf(dias));
-        if (sinCambios) return leer(); // nada que guardar ni que anotar en el historial
+        if (sinCambios) return leer();
         exigirSinConflictos(new Motor(actual.con(actual.turnos(), actual.mesas(), Set.copyOf(dias), p.duracionMinutos(), p.intervaloMinutos())),
                 "Con estos cambios algunas reservas futuras quedarían fuera de horario o en un día de descanso");
         jdbc.sql("""
@@ -177,7 +170,7 @@ public class AjustesServicio {
             }
         }
         if (!errores.isEmpty()) throw new ErrorReserva(CodigoError.DATOS_INVALIDOS, "Revisa los turnos marcados.", errores, null);
-        if (nuevos.equals(actual.turnos())) return leer(); // nada que guardar ni que anotar en el historial
+        if (nuevos.equals(actual.turnos())) return leer();
 
         exigirSinConflictos(new Motor(actual.con(nuevos, actual.mesas(), actual.diasCerrados(), actual.duracionMinutos(), actual.intervaloMinutos())),
                 "Con estos horarios algunas reservas futuras quedarían fuera de turno");
@@ -211,7 +204,6 @@ public class AjustesServicio {
                 .query((rs, i) -> new Mesa(rs.getString(1), rs.getInt(2), rs.getString(3), rs.getBoolean(4))).optional()
                 .orElseThrow(() -> new ErrorReserva(CodigoError.NO_ENCONTRADA, "No existe la mesa " + id + "."));
         boolean activa = m.activa() == null || m.activa();
-        // Reservas futuras en esta mesa que ya no cabrían: mesa desactivada, o con menos asientos que personas.
         List<String> afectadas = jdbc.sql("""
                 SELECT codigo, fecha, hora, nombre, personas FROM reservas
                  WHERE mesa_id = :mesa AND estado IN ('pendiente', 'confirmada') AND fecha >= :hoy
@@ -249,10 +241,6 @@ public class AjustesServicio {
     public record NuevoDia(String fecha, String motivo, Boolean cancelarReservas) {
     }
 
-    /**
-     * Cierra una fecha. Si ese día hay reservas activas, no se cierra a menos que se pida cancelarlas:
-     * entonces se cancelan todas (con su aviso simulado y el motivo en el historial).
-     */
     @Transactional
     public Ajustes cerrarDia(NuevoDia d, UsuarioAdmin.Publico usuario) {
         LocalDate fecha;
@@ -304,7 +292,6 @@ public class AjustesServicio {
 
     // ---------- Ayudas ----------
 
-    /** Comprueba con las reglas nuevas que cada reserva futura siga teniendo su horario y su día. */
     private void exigirSinConflictos(Motor nuevo, String mensaje) {
         List<ReservaFila> futuras = jdbc.sql("""
                 SELECT codigo FROM reservas WHERE fecha >= ? AND codigo_principal IS NULL AND estado IN ('pendiente', 'confirmada')

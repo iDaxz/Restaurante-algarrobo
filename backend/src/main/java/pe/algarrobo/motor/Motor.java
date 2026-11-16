@@ -14,13 +14,7 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 
-/**
- * Motor de disponibilidad: las mismas reglas que js/core/disponibilidad.js, sin acceso a datos.
- * Recibe lo que ocupa mesa en un día y devuelve resultados; el servicio lo llama dentro de una
- * transacción. Las pruebas de MotorTest repiten los casos de tests/disponibilidad.test.js.
- */
 public final class Motor {
-
     private static final Pattern CORREO = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
     private static final Pattern NUEVE_DIGITOS = Pattern.compile("^\\d{9}$");
 
@@ -57,17 +51,14 @@ public final class Motor {
         return reglas.turnos().stream().filter(t -> horariosDelTurno(t).contains(hora)).findFirst();
     }
 
-    /** 0 = domingo … 6 = sábado, como getUTCDay() en el frontend. */
     public static int diaSemana(LocalDate fecha) {
         return fecha.getDayOfWeek().getValue() % 7;
     }
 
-    /** Cerrado por descanso semanal o por ser un día especial (evento privado, feriado…). */
     public boolean estaCerrado(LocalDate fecha) {
         return reglas.diasCerrados().contains(diaSemana(fecha)) || reglas.fechasCerradas().contains(fecha);
     }
 
-    /** Mesas donde cabe el grupo sin desperdiciar más asientos de la holgura permitida, de menor a mayor. */
     public List<Reglas.Mesa> mesasCompatibles(int personas) {
         return reglas.mesas().stream()
                 .filter(m -> m.asientos() >= personas && m.asientos() - personas <= reglas.holguraAsientos())
@@ -75,7 +66,6 @@ public final class Motor {
                 .toList();
     }
 
-    /** Libre si nada que ocupe esa mesa empieza a menos de la duración de una reserva. */
     public boolean mesaLibre(List<Ocupacion> ocupadas, String mesaId, LocalTime hora, String excluirCodigo) {
         int inicio = aMinutos(hora);
         return ocupadas.stream().noneMatch(o ->
@@ -97,7 +87,6 @@ public final class Motor {
     public record EstadoMesa(String id, int asientos, String nombre, String estado) {
     }
 
-    /** Cada mesa a esa hora para el plano: "libre", "ocupada" o "no-sirve" (no es del tamaño del grupo). */
     public List<EstadoMesa> estadoDeMesas(List<Ocupacion> ocupadas, int personas, LocalTime hora, String excluirCodigo) {
         Set<String> sirven = new java.util.HashSet<>(mesasCompatibles(personas).stream().map(Reglas.Mesa::id).toList());
         return reglas.mesas().stream().map(m -> new EstadoMesa(m.id(), m.asientos(), m.nombre(),
@@ -132,7 +121,6 @@ public final class Motor {
         return horarios;
     }
 
-    /** 'pasado' | 'fuera' | 'cerrado' | 'completo' | 'limitado' | 'disponible' */
     public String estadoDelDia(LocalDate fecha, int personas, List<Ocupacion> ocupadas, Ahora ahora, String excluirCodigo) {
         if (fecha.isBefore(ahora.fecha())) return "pasado";
         if (fechaFueraDeVentana(fecha, ahora)) return "fuera";
@@ -148,7 +136,6 @@ public final class Motor {
 
     // ---------- Validación ----------
 
-    /** Resultado de validar: el primer código de error, los mensajes por campo y la mesa asignada. */
     public record Validacion(CodigoError codigo, Map<String, String> errores, Reglas.Mesa mesa, LocalDate fecha, LocalTime hora) {
         public boolean ok() {
             return codigo == null;
@@ -193,7 +180,6 @@ public final class Motor {
         List<Ocupacion> ocupacion = ocupacionDe.apply(fecha);
         String elegida = s.mesaElegida();
         if (elegida != null) {
-            // La persona eligió su mesa en el plano: tiene que servir para su grupo y seguir libre.
             Optional<Reglas.Mesa> pedida = mesasCompatibles(personas).stream().filter(m -> m.id().equals(elegida)).findFirst();
             if (pedida.isEmpty()) {
                 return new Validacion(CodigoError.MESA_INVALIDA,
@@ -241,7 +227,6 @@ public final class Motor {
 
     // ---------- Contacto ----------
 
-    /** Forma comparable: correo en minúsculas o teléfono de 9 dígitos sin prefijo 51. */
     public static String normalizarContacto(String contacto) {
         String limpio = contacto == null ? "" : contacto.strip().toLowerCase().replaceAll("[\\s()+-]", "");
         return limpio.matches("^51\\d{9}$") ? limpio.substring(2) : limpio;
@@ -258,11 +243,6 @@ public final class Motor {
         return ChronoUnit.DAYS.between(ahora.fecha(), fecha) * 1440 + aMinutos(hora) - ahora.minutos();
     }
 
-    /**
-     * Reglas contra duplicados y abuso: el contacto no puede tener reservas activas que se crucen
-     * (mismo día, a menos de la duración) ni más de maxReservasActivasPorContacto a futuro.
-     * Lanza CONTACTO_DUPLICADO o LIMITE_RESERVAS.
-     */
     public void validarReglasDeContacto(LocalDate fecha, LocalTime hora, List<ReservaActiva> delContacto, Ahora ahora, String excluirCodigo) {
         List<ReservaActiva> vigentes = delContacto.stream()
                 .filter(r -> !r.codigo().equals(excluirCodigo))
@@ -306,12 +286,10 @@ public final class Motor {
         return new Alternativas(mismoDia, otrosDias);
     }
 
-    /** Se puede modificar o cancelar hasta horasParaCambios antes de la llegada. */
     public boolean puedeCambiar(EstadoReserva estado, LocalDate fecha, LocalTime hora, Ahora ahora) {
         return estado.esActivo() && minutosHastaLlegada(fecha, hora, ahora) >= reglas.horasParaCambios() * 60L;
     }
 
-    /** Estado a mostrar: una reserva activa cuya mesa ya terminó se ve como completada. */
     public EstadoReserva estadoVisible(EstadoReserva estado, LocalDate fecha, LocalTime hora, Ahora ahora) {
         if (!estado.esActivo()) return estado;
         return minutosHastaLlegada(fecha, hora, ahora) + reglas.duracionMinutos() <= 0 ? EstadoReserva.COMPLETADA : estado;

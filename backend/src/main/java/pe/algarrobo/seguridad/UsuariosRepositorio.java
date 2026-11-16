@@ -10,7 +10,6 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public class UsuariosRepositorio {
-
     private final JdbcClient jdbc;
 
     public UsuariosRepositorio(JdbcClient jdbc) {
@@ -35,7 +34,6 @@ public class UsuariosRepositorio {
                 .query(Long.class).single();
     }
 
-    /** Suma un intento fallido y, al llegar al máximo, bloquea la cuenta hasta "hasta". */
     public void registrarFallo(long id, int maximo, Instant hasta) {
         jdbc.sql("""
                 UPDATE usuarios_admin

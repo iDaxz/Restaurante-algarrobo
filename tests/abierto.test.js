@@ -1,4 +1,3 @@
-// Pruebas del estado "abierto / cerrado ahora" que muestran el menú y la banda "Hoy".
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

@@ -1,5 +1,3 @@
-// Pruebas del motor de disponibilidad (funciones puras). Ejecutar con: npm test
-// Fechas de referencia (2026): martes 3 de noviembre; el lunes 2 el local está cerrado.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +19,6 @@ let n = 0;
 const reserva = (datos) => ({ codigo: `T-${++n}`, estado: 'confirmada', personas: 2, ...datos });
 const solicitud = (datos = {}) => ({ nombre: 'Ana Quispe', contacto: '987654321', fecha: MIERCOLES, hora: '20:00', personas: 2, ...datos });
 
-/** La mesa larga (única para 7 u 8) ocupada en los horarios dados. */
 const mesaLargaOcupada = (fecha, horas) => horas.map((hora) => reserva({ fecha, hora, mesa: 'M14', personas: 8 }));
 
 describe('Turnos y horarios', () => {
@@ -89,7 +86,7 @@ describe('Mesas y capacidad', () => {
     while ((mesa = asignarMesa(ocupadas, 2, '20:00'))) {
       ocupadas.push(reserva({ fecha: MIERCOLES, hora: '20:00', mesa: mesa.id }));
     }
-    assert.equal(ocupadas.length, 11); // 6 mesas de 2 + 5 de 4 (4 − 2 = 2 de holgura)
+    assert.equal(ocupadas.length, 11);
     assert.equal(new Set(ocupadas.map((r) => r.mesa)).size, ocupadas.length);
   });
 });

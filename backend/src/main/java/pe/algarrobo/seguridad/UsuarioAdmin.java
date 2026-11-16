@@ -2,7 +2,6 @@ package pe.algarrobo.seguridad;
 
 import java.time.OffsetDateTime;
 
-/** Una persona del restaurante con acceso al panel. hashClave es bcrypt; nunca sale de este paquete. */
 public record UsuarioAdmin(
         long id,
         String correo,
@@ -12,8 +11,6 @@ public record UsuarioAdmin(
         boolean activo,
         int intentosFallidos,
         OffsetDateTime bloqueadoHasta) {
-
-    /** Lo que se puede mostrar en el panel. */
     public record Publico(long id, String correo, String nombre, String rol) {
     }
 

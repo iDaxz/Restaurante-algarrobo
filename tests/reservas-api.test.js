@@ -1,4 +1,3 @@
-// Pruebas del cliente de la API (js/services/reservas-api.js) con un fetch simulado: no hace falta servidor.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
@@ -9,7 +8,6 @@ import { CODIGOS } from '../js/core/errores.js';
 
 const AHORA = () => ({ fecha: '2026-11-03', minutos: 600 });
 
-/** fetch falso: responde según "rutas" y guarda cada llamada para revisarla. */
 function fetchFalso(rutas) {
   const llamadas = [];
   const fn = async (url, opciones = {}) => {
@@ -167,7 +165,7 @@ describe('Mis reservas (códigos guardados en este navegador)', () => {
 
     const llamadas = fetch.llamadas.length;
     await s.olvidarReserva('ALG-CERCA', 'cancelada');
-    assert.equal(fetch.llamadas.length, llamadas); // no se pide nada al servidor
+    assert.equal(fetch.llamadas.length, llamadas);
     assert.deepEqual(JSON.parse(almacen.getItem(CLAVE_MIS_RESERVAS)), []);
     await assert.rejects(s.olvidarReserva('ALG-XXXXX', 'confirmada'), (e) => e.codigo === CODIGOS.TRANSICION_INVALIDA);
   });

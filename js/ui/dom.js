@@ -1,16 +1,14 @@
-// Ayudas mínimas para construir DOM sin innerHTML con datos del usuario.
 
 export const $ = (selector, raiz = document) => raiz.querySelector(selector);
 export const $$ = (selector, raiz = document) => [...raiz.querySelectorAll(selector)];
 
-/** h('p', { class: 'x', onclick }, 'texto', otroNodo) */
 export function h(etiqueta, atributos = {}, ...hijos) {
   const el = document.createElement(etiqueta);
   for (const [clave, valor] of Object.entries(atributos ?? {})) {
     if (valor === false || valor == null) continue;
     if (clave.startsWith('on') && typeof valor === 'function') el.addEventListener(clave.slice(2), valor);
     else if (clave === 'class') el.className = valor;
-    else if (clave === 'html') el.innerHTML = valor; // solo para SVG y textos propios
+    else if (clave === 'html') el.innerHTML = valor;
     else el.setAttribute(clave, valor === true ? '' : valor);
   }
   for (const hijo of hijos.flat()) {
@@ -20,11 +18,6 @@ export function h(etiqueta, atributos = {}, ...hijos) {
   return el;
 }
 
-/**
- * Las fotos que trae el sitio tienen una versión liviana (WebP de 640 px) en la subcarpeta m/.
- * Devuelve { src, srcset, sizes } para que el navegador baje la liviana y la original solo si la
- * necesita. Las fotos subidas desde el panel (/api/v1/fotos/…) van tal cual.
- */
 export function atributosFoto(url, sizes) {
   const m = /^(assets\/img\/(?:platos|paisajes))\/([a-z0-9-]+)\.jpg$/.exec(url ?? '');
   if (!m) return { src: url, srcset: null, sizes: null };
@@ -33,7 +26,6 @@ export function atributosFoto(url, sizes) {
 }
 export const fotoLigera = (url) => atributosFoto(url).src;
 
-/** Aplica atributosFoto a un <img> ya existente. */
 export function ponerFoto(img, url, sizes) {
   const { src, srcset } = atributosFoto(url, sizes);
   if (srcset) {

@@ -1,6 +1,3 @@
-// Ajustes del panel (solo administradores): horarios y reglas, mesas, días especiales, carta y cuentas.
-// Cada sección explica en una frase qué efecto tiene. Si el servidor responde CONFLICTO_RESERVAS
-// (el cambio dejaría reservas futuras sin horario o sin mesa), se muestra la lista y no se guarda nada.
 
 import { $, $$, h, soles } from '../ui/dom.js';
 import { api } from './api.js';
@@ -11,9 +8,6 @@ const fmtMomento = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'sh
 const fmtFecha = new Intl.DateTimeFormat('es-PE', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
 const fechaLarga = (f) => fmtFecha.format(new Date(`${f}T12:00:00Z`));
 
-/**
- * @param {{ avisar: Function, abrirDialogo: Function, cerrarDialogo: Function, usuario: () => object, hoy: () => string }} entorno
- */
 export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, hoy }) {
   let seccion = 'horarios';
   let datos = null;
@@ -27,7 +21,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
     $$('[data-ajuste-boton]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.ajusteBoton === nombre)));
     $$('[data-ajuste]').forEach((d) => { d.hidden = d.dataset.ajuste !== nombre; });
     limpiarError();
-    // El historial se relee siempre: puede haber cambios hechos en otras secciones (carta, cuentas…).
     if (nombre === 'cambios') cargar();
     else pintar();
   }
@@ -42,7 +35,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
     errorGeneral.hidden = true;
   }
 
-  /** Ejecuta un guardado: deshabilita el botón, muestra errores por campo o generales y repinta. */
   async function guardar(boton, accion, { exito, formulario } = {}) {
     limpiarError();
     if (formulario) $$('[data-error]', formulario).forEach((p) => { p.textContent = ''; });
@@ -88,7 +80,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
     pintar();
   }
 
-  /** Si los ajustes no cargan, cada sección lo dice y ofrece reintentar (en vez de quedar en blanco). */
   function pintarFalloDeCarga() {
     const e = errorDeCarga;
     const servidorAntiguo = e?.codigo === 'NO_EXISTE';
@@ -204,7 +195,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
           h('input', { id: `m-${m.id}-nombre`, name: 'nombre', class: 'campo !py-2', placeholder: 'Sin nombre', maxlength: '30', value: m.nombre ?? '' })),
         h('label', { class: 'interruptor' }, h('input', { type: 'checkbox', name: 'activa', checked: m.activa }), h('span', {}, 'Activa')),
         h('button', { type: 'submit', class: 'btn btn-primario btn-mini', hidden: true }, 'Guardar'));
-      // Solo la fila que se modificó muestra su botón "Guardar".
       const original = () => String(form.asientos.value) === String(m.asientos) && form.nombre.value === (m.nombre ?? '') && form.activa.checked === m.activa;
       form.addEventListener('input', () => { $('button', form).hidden = original(); });
       form.addEventListener('change', () => { $('button', form).hidden = original(); });
@@ -263,7 +253,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
         pintar();
       } catch (err) {
         if (err.codigo === 'CONFLICTO_RESERVAS') {
-          // Hay reservas ese día: se piden explícitamente antes de cancelarlas.
           caja.replaceChildren(h('div', { class: 'conflicto' },
             h('p', {}, err.message.replace(' Cámbialas o cancélalas primero.', '')),
             h('p', { class: 'mt-2' }, 'Si cierras el día, esas reservas se cancelan y cada cliente recibe un aviso con el motivo.'),
@@ -354,7 +343,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
       h('button', { type: 'button', class: 'btn btn-linea btn-mini', onclick: () => acciones.replaceChildren(...original) }, 'No'));
   }
 
-  // Editor de plato (diálogo) con galería y subida de fotos
   const dialogoPlato = $('[data-plato-editor]');
   const formPlato = $('[data-form-plato]');
   let platoEditado = null;
@@ -389,13 +377,11 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
       h('input', { type: 'radio', name: 'foto', value: url, checked: url === fotoElegida, onchange: () => { fotoElegida = url; } }),
       h('img', { src: url, alt: '', loading: 'lazy' }),
       h('span', { class: 'sr-only' }, texto)), ...extra);
-    // Solo las fotos subidas se pueden borrar; las de la galería vienen con el sitio.
     $('[data-galeria]').replaceChildren(
       ...galeria.subidas.map((f) => opcion(f.url, `Foto subida: ${f.nombre}`, botonBorrarFoto(f))),
       ...galeria.predeterminadas.map((url) => opcion(url, `Foto de la galería: ${url.split('/').pop().replace('.jpg', '').replaceAll('-', ' ')}`)));
   }
 
-  /** Borrar en dos pasos (la papelera pide confirmación encima de la miniatura). El servidor no deja borrar una foto en uso. */
   function botonBorrarFoto(foto) {
     const estado = $('[data-estado-subida]');
     const papelera = h('button', {
@@ -417,7 +403,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
       estado.classList.remove('error-msg');
       try {
         galeria = await api.borrarFoto(foto.id);
-        // Si estaba elegida en el editor, se vuelve a la foto que el plato ya tenía (o a ninguna).
         if (fotoElegida === foto.url) fotoElegida = platoEditado?.foto !== foto.url ? platoEditado?.foto ?? null : null;
         pintarGaleria();
         estado.textContent = `Foto «${foto.nombre}» borrada.`;
@@ -580,7 +565,6 @@ export function iniciarAjustes({ avisar, abrirDialogo, cerrarDialogo, usuario, h
   };
 }
 
-/** "Mi cuenta": cambiar la propia contraseña (todas las cuentas). */
 export function iniciarMiCuenta({ abrirDialogo, cerrarDialogo, usuario }) {
   const dialogo = $('[data-mi-cuenta]');
   const form = $('[data-form-clave]');

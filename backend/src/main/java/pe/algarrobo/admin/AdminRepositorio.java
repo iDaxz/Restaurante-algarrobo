@@ -17,17 +17,14 @@ import org.springframework.stereotype.Repository;
 import pe.algarrobo.motor.EstadoReserva;
 import pe.algarrobo.motor.Motor;
 
-/** Consultas del panel: listados con filtros, historial y avisos. */
 @Repository
 public class AdminRepositorio {
-
     private final JdbcClient jdbc;
 
     public AdminRepositorio(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
-    /** Una reserva tal como la ve el personal: estado real (sin "completada" automática) y todas sus mesas. */
     public record ReservaAdmin(
             String codigo, String fecha, String hora, String horaFin, int personas, List<String> mesas,
             String turno, String estado, String nombre, String contacto, String comentarios, String origen,

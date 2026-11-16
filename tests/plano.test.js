@@ -1,4 +1,3 @@
-// Pruebas de la mesa elegida en el plano: motor, servicio de demostración y datos del plano.
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';

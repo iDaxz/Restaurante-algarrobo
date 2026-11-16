@@ -14,13 +14,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-/**
- * En cada petición del panel comprueba que la cuenta siga activa y con el mismo rol que cuando
- * inició sesión. Si un administrador la desactivó o le cambió el rol, la sesión se cierra en ese
- * momento (y no al caducar 8 horas después).
- */
 public class CuentaVigenteFiltro extends OncePerRequestFilter {
-
     private final UsuariosRepositorio usuarios;
 
     public CuentaVigenteFiltro(UsuariosRepositorio usuarios) {

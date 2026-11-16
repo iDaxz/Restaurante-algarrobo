@@ -1,6 +1,3 @@
-// "Mis reservas": panel lateral con la ficha completa de cada reserva hecha desde este navegador,
-// con acceso directo a cambiar, cancelar, imprimir o compartir. Se actualiza sola cuando cambia
-// algo (en esta pestaña o en otra) y se abre desde la cabecera o desde cualquier enlace a #mis-reservas.
 
 import { RESERVAS, RESTAURANTE } from '../config/restaurante.js';
 import { formatoLargo } from '../core/fechas.js';
@@ -44,7 +41,6 @@ export function iniciarMisReservas(servicio, reserva) {
   $$('[data-cerrar-mis-reservas]', dialogo).forEach((b) => b.addEventListener('click', () => cerrar()));
   dialogo.addEventListener('cancel', (e) => { e.preventDefault(); cerrar(); });
   dialogo.addEventListener('click', (e) => { if (e.target === dialogo) cerrar(); });
-  // Cualquier enlace a #mis-reservas (aviso de duplicado, menú móvil…) abre el panel.
   document.addEventListener('click', (e) => {
     const enlace = e.target.closest?.('a[href="#mis-reservas"]');
     if (!enlace) return;
@@ -61,11 +57,10 @@ export function iniciarMisReservas(servicio, reserva) {
     try {
       reservas = await servicio.listarMisReservas();
     } catch {
-      return; // si falla, se deja la lista como estaba
+      return;
     }
     if (pedido !== pidiendo) return;
     pintarAcceso(reservas);
-    // Si el foco está dentro (por ejemplo en "Sí, cancelar"), se devuelve al panel tras repintar.
     const habiaFoco = lista.contains(document.activeElement);
     lista.replaceChildren(...contenido(reservas));
     if (habiaFoco) $('h3, summary, button', lista)?.focus?.({ preventScroll: true });
@@ -84,11 +79,9 @@ export function iniciarMisReservas(servicio, reserva) {
       enlaceMenu.hidden = !hay;
       $('[data-enlace-mis-reservas-num]', enlaceMenu).textContent = activas ? `(${activas})` : '';
     }
-    // En móvil el botón de la cabecera no cabe: el menú lleva un punto y el enlace.
     if (avisoMenu) avisoMenu.hidden = !activas;
   }
 
-  // La confirmación simulada ocurre al leer: se vuelve a leer cuando le toque a la próxima pendiente.
   let espera = null;
   function programarConfirmacion(reservas) {
     clearTimeout(espera);
@@ -130,7 +123,6 @@ export function iniciarMisReservas(servicio, reserva) {
     return h('span', { class: `chip-estado chip-${r.estado}` }, textoEstado(r));
   }
 
-  /** Ficha completa: todos los datos que se registraron con la reserva (la misma del comprobante). */
   function ficha(r) {
     return h('dl', { class: 'boleto-datos' },
       ...datosComprobante(r).map(({ titulo, valor, ancho, vacio }) =>
@@ -195,7 +187,6 @@ export function iniciarMisReservas(servicio, reserva) {
     );
   }
 
-  /** "Quitar de mi lista" con confirmación en el mismo lugar. */
   function quitar(r) {
     const caja = h('div', { class: 'mt-4 flex flex-wrap items-center gap-2' });
     const inicial = () => caja.replaceChildren(

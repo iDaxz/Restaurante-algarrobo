@@ -1,5 +1,3 @@
-// Utilidades de fecha. Las fechas viajan como texto 'AAAA-MM-DD' y las horas como 'HH:MM',
-// siempre en la hora de Lima, para no depender de la zona horaria del navegador.
 
 import { RESTAURANTE } from '../config/restaurante.js';
 
@@ -9,7 +7,6 @@ const partesLima = new Intl.DateTimeFormat('en-CA', {
   hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 
-/** Fecha y minuto actuales en Lima: { fecha: 'AAAA-MM-DD', minutos: 0..1439 } */
 export function ahoraLima(ahora = new Date()) {
   const p = Object.fromEntries(partesLima.formatToParts(ahora).map((x) => [x.type, x.value]));
   return { fecha: `${p.year}-${p.month}-${p.day}`, minutos: Number(p.hour) * 60 + Number(p.minute) };
@@ -23,7 +20,6 @@ export const aMinutos = (hora) => {
 export const aHora = (minutos) =>
   `${String(Math.floor(minutos / 60)).padStart(2, '0')}:${String(minutos % 60).padStart(2, '0')}`;
 
-/** Crea un Date en UTC a mediodía para operar con días sin saltos de zona horaria. */
 const aDate = (fecha) => new Date(`${fecha}T12:00:00Z`);
 const deDate = (d) => d.toISOString().slice(0, 10);
 

@@ -64,7 +64,7 @@
       </header>
 
       <main class="mx-auto max-w-[96rem] px-4 sm:px-6 py-6">
-        <!-- Aviso flotante: se ve aunque la página esté bajada hasta el botón de guardar -->
+        <!-- Aviso flotante -->
         <div class="aviso-admin" data-aviso data-tipo="ok">
           <span class="aviso-admin-icono" aria-hidden="true">
             <svg class="aviso-icono-ok" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5 10 17 19 7" /></svg>
@@ -140,7 +140,7 @@
           </div>
         </section>
 
-        <!-- Buscar: encontrar una reserva, revisar pendientes de otros días y el historial -->
+        <!-- Buscar -->
         <section data-vista="buscar" aria-labelledby="titulo-buscar" hidden>
           <div class="flex flex-wrap items-end gap-3">
             <h1 id="titulo-buscar" class="display text-[clamp(1.6rem,3vw,2.2rem)] leading-none mr-auto">Buscar reservas</h1>
@@ -160,7 +160,7 @@
           <p class="mt-4 font-semibold text-carbon-suave" data-resumen-lista aria-live="polite"></p>
           <div class="mt-3 grid gap-6" data-lista></div>
         </section>
-              <!-- Ajustes (solo administradores): horarios, mesas, días especiales, carta y cuentas -->
+              <!-- Ajustes -->
         <section data-vista="ajustes" aria-labelledby="titulo-ajustes" hidden>
           <h1 id="titulo-ajustes" class="display text-[clamp(1.6rem,3vw,2.2rem)] leading-none">Ajustes del restaurante</h1>
           <p class="mt-2 text-carbon-suave max-w-3xl">Los cambios se aplican al instante en la web y en el panel. Si un cambio dejaría alguna reserva futura sin horario o sin mesa, no se guarda y te decimos cuáles son.</p>
@@ -203,7 +203,7 @@
       </div>
     </dialog>
 
-    <!-- Plato de la carta (crear o editar) -->
+    <!-- Plato de la carta -->
     <dialog id="plato-editor" class="panel-reservas" aria-labelledby="plato-titulo" data-plato-editor>
       <form class="panel-reservas-hoja" data-form-plato novalidate>
         <header class="panel-reservas-cabeza">
@@ -277,7 +277,7 @@
       </form>
     </dialog>
 
-    <!-- Mi cuenta: cambiar la propia contraseña -->
+    <!-- Mi cuenta -->
     <dialog id="mi-cuenta" class="panel-reservas" aria-labelledby="cuenta-titulo" data-mi-cuenta>
       <form class="panel-reservas-hoja" data-form-clave novalidate>
         <header class="panel-reservas-cabeza">

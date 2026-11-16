@@ -1,6 +1,3 @@
-// Motor de disponibilidad. Funciones puras: reciben las reservas del día y devuelven resultados.
-// Son las mismas reglas que deberá aplicar el backend (Spring Boot) dentro de una transacción;
-// en el navegador solo sirven para mostrar la disponibilidad y validar antes de enviar.
 
 import { RESERVAS } from '../config/restaurante.js';
 import { CODIGOS } from './errores.js';
@@ -22,20 +19,17 @@ export function turnoDeHora(hora, config = RESERVAS) {
   return config.turnos.find((t) => horariosDelTurno(t, config).includes(hora)) ?? null;
 }
 
-/** Cerrado por descanso semanal o por ser un día especial (fechasCerradas llega del servidor). */
 export const estaCerrado = (fecha, config = RESERVAS) =>
   config.diasCerrados.includes(diaSemana(fecha)) || (config.fechasCerradas ?? []).includes(fecha);
 
 export const esFeriado = (fecha, config = RESERVAS) => config.feriados.includes(fecha.slice(5));
 
-/** Mesas donde cabe el grupo sin desperdiciar más asientos de la holgura permitida, de menor a mayor. */
 export function mesasCompatibles(personas, config = RESERVAS) {
   return config.mesas
     .filter((m) => m.asientos >= personas && m.asientos - personas <= config.holguraAsientos)
     .sort((a, b) => a.asientos - b.asientos);
 }
 
-/** Una mesa está libre si ninguna reserva que ocupa (pendiente, confirmada o retenida) se cruza con [inicio, inicio + duración). */
 export function mesaLibre(reservasDelDia, mesaId, hora, { excluirCodigo, config = RESERVAS } = {}) {
   const inicio = aMinutos(hora);
   return !reservasDelDia.some(
@@ -56,7 +50,6 @@ export function asignarMesa(reservasDelDia, personas, hora, opciones = {}) {
   return mesasLibres(reservasDelDia, personas, hora, opciones)[0] ?? null;
 }
 
-/** Cada mesa a esa hora para el plano: 'libre', 'ocupada' o 'no-sirve' (no es del tamaño del grupo). */
 export function estadoDeMesas(reservasDelDia, personas, hora, opciones = {}) {
   const config = opciones.config ?? RESERVAS;
   const sirven = new Set(mesasCompatibles(personas, config).map((m) => m.id));
@@ -66,20 +59,14 @@ export function estadoDeMesas(reservasDelDia, personas, hora, opciones = {}) {
   }));
 }
 
-/** La mesa elegida en el plano, normalizada, o null si la casa elige. */
 const mesaElegida = (mesa) => (typeof mesa === 'string' && mesa.trim() ? mesa.trim().toUpperCase() : null);
 
-/** Una hora ya pasó si es de hoy y empieza antes de ahora. */
 const horaPasada = (fecha, hora, ahora) => fecha < ahora.fecha || (fecha === ahora.fecha && aMinutos(hora) <= ahora.minutos);
 
 export function fechaFueraDeVentana(fecha, ahora, config = RESERVAS) {
   return fecha < ahora.fecha || diferenciaDias(ahora.fecha, fecha) > config.ventanaDias;
 }
 
-/**
- * Horarios de un día para un grupo.
- * Devuelve [{ hora, turno, estado: 'libre' | 'completo' | 'pasado', mesasLibres }]
- */
 export function horariosDelDia(fecha, personas, reservasDelDia, ahora, opciones = {}) {
   const config = opciones.config ?? RESERVAS;
   if (estaCerrado(fecha, config)) return [];
@@ -92,10 +79,6 @@ export function horariosDelDia(fecha, personas, reservasDelDia, ahora, opciones 
   );
 }
 
-/**
- * Estado de un día para el calendario, según cuántas combinaciones (horario, mesa compatible) quedan libres.
- * 'pasado' | 'fuera' | 'cerrado' | 'completo' | 'limitado' | 'disponible'
- */
 export function estadoDelDia(fecha, personas, reservasDelDia, ahora, config = RESERVAS) {
   if (fecha < ahora.fecha) return 'pasado';
   if (fechaFueraDeVentana(fecha, ahora, config)) return 'fuera';
@@ -108,10 +91,6 @@ export function estadoDelDia(fecha, personas, reservasDelDia, ahora, config = RE
   return libres / posibles < config.umbralLimitado ? 'limitado' : 'disponible';
 }
 
-/**
- * Validación completa de una solicitud.
- * Devuelve { ok, codigo, errores: {campo: mensaje}, mesa }. "codigo" es el primer problema encontrado (ver CODIGOS).
- */
 export function validarSolicitud(solicitud, reservasDelDia, ahora, { excluirCodigo, config = RESERVAS } = {}) {
   const errores = {};
   let codigo = null;
@@ -141,7 +120,6 @@ export function validarSolicitud(solicitud, reservasDelDia, ahora, { excluirCodi
 
   const elegida = mesaElegida(solicitud.mesa);
   if (elegida) {
-    // La persona eligió su mesa en el plano: tiene que servir para su grupo y seguir libre.
     const pedida = mesasCompatibles(personas, config).find((m) => m.id === elegida);
     if (!pedida) {
       return { ok: false, codigo: CODIGOS.MESA_INVALIDA, errores: { mesa: `Esa mesa no es para ${personas} ${personas === 1 ? 'persona' : 'personas'}. Elige otra en el plano.` }, mesa: null };
@@ -163,16 +141,8 @@ export function validarSolicitud(solicitud, reservasDelDia, ahora, { excluirCodi
   return { ok: true, codigo: null, errores: {}, mesa };
 }
 
-/** Forma comparable de un contacto: correo en minúsculas o teléfono de 9 dígitos sin prefijo 51. */
 export const normalizarContacto = (c = '') => c.trim().toLowerCase().replace(/[\s()+-]/g, '').replace(/^51(?=\d{9}$)/, '');
 
-/**
- * Reglas contra duplicados y abuso para un mismo contacto.
- * - No puede tener dos reservas activas que se crucen (mismo día, a menos de la duración de una reserva).
- * - No puede tener más de config.maxReservasActivasPorContacto reservas activas a futuro.
- * "reservas" son todas las reservas conocidas; aquí se filtran por contacto.
- * Devuelve { ok: true } o { ok: false, codigo, mensaje, choque }.
- */
 export function validarReglasDeContacto(solicitud, reservas, ahora, { excluirCodigo, config = RESERVAS } = {}) {
   const clave = normalizarContacto(solicitud.contacto);
   const delContacto = reservas.filter((r) =>
@@ -208,7 +178,6 @@ export function esContactoValido(contacto) {
   return /^\d{9}$/.test(digitos);
 }
 
-/** Alternativas cuando un horario está lleno: horas cercanas ese día y el mismo horario en días próximos. */
 export function buscarAlternativas(fecha, hora, personas, reservasDe, ahora, config = RESERVAS) {
   const objetivo = aMinutos(hora);
   const mismoDia = horariosDelDia(fecha, personas, reservasDe(fecha), ahora, { config })
@@ -226,7 +195,6 @@ export function buscarAlternativas(fecha, hora, personas, reservasDe, ahora, con
   return { mismoDia, otrosDias };
 }
 
-/** Se puede modificar o cancelar hasta cierto número de horas antes de la llegada. */
 export function puedeCambiar(reserva, ahora, config = RESERVAS) {
   if (!ESTADOS_ACTIVOS.includes(reserva.estado)) return false;
   return minutosHastaLlegada(reserva, ahora) >= config.horasParaCambios * 60;

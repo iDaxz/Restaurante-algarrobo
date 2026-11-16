@@ -20,13 +20,10 @@ import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 import pe.algarrobo.motor.Solicitud;
 
-/** Varias personas a la vez por la misma mesa: nunca se crean dos reservas cruzadas. */
 class ConcurrenciaTest extends BaseDePrueba {
-
     @Autowired
     ReservaServicio servicio;
 
-    /** Lanza todas las tareas a la vez y devuelve cuántas tuvieron éxito y qué errores dieron las demás. */
     private List<Object> aLaVez(List<Callable<ReservaPublica>> tareas) throws Exception {
         ExecutorService hilos = Executors.newFixedThreadPool(tareas.size());
         CountDownLatch salida = new CountDownLatch(1);
@@ -86,7 +83,6 @@ class ConcurrenciaTest extends BaseDePrueba {
         assertThatThrownBy(() -> jdbc.sql(insertar).params("ALG-CCCCC", "21:00").update())
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("sin_choques_por_mesa");
-        // a 90 minutos exactos sí cabe, y una cancelada no ocupa
         jdbc.sql(insertar).params("ALG-DDDDD", "21:30").update();
         jdbc.sql("UPDATE reservas SET estado = 'cancelada' WHERE codigo = 'ALG-AAAAA'").update();
         jdbc.sql(insertar).params("ALG-EEEEE", "19:30").update();

@@ -16,19 +16,8 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * Límite de peticiones por IP, con un cupo distinto para cada tipo de acción (ventana fija de un minuto):
- * - reservar: crear, modificar y cancelar (lo más sensible, cupo bajo);
- * - apartar: apartar mesa, que ocurre cada vez que se elige una hora;
- * - consultar: buscar reservas por código y contacto (evita probar códigos a ciegas);
- * - acceso: iniciar sesión en el panel (contra el robo de contraseñas por fuerza bruta).
- * La disponibilidad (GET) y liberar mesas no se limitan. En memoria: suficiente para una instancia;
- * con varias, se movería a la base o a Redis. No usa X-Forwarded-For a propósito: detrás de un
- * proxy se configura server.forward-headers-strategy.
- */
 @Component
 public class LimitePorIpFiltro extends OncePerRequestFilter {
-
     private final Map<String, Integer> cupos;
     private final Clock reloj;
     private final Map<String, Ventana> ventanas = new ConcurrentHashMap<>();
@@ -45,7 +34,6 @@ public class LimitePorIpFiltro extends OncePerRequestFilter {
         this.reloj = reloj;
     }
 
-    /** A qué cupo pertenece la petición, o null si no se limita. */
     static String grupo(String metodo, String ruta) {
         if (!ruta.startsWith("/api/v1/")) return null;
         if (metodo.equals("POST") && ruta.equals("/api/v1/admin/sesion")) return "acceso";

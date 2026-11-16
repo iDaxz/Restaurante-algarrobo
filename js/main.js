@@ -1,4 +1,3 @@
-// Punto de entrada. El servicio de reservas es la única pieza que cambia al conectar el backend.
 
 import { MODO_RESERVAS } from './config/restaurante.js';
 import { conectarApi } from './services/reservas-api.js';
@@ -19,7 +18,6 @@ import { iniciarRevelado } from './ui/revelar.js';
 import { iniciarDetalle } from './ui/plato-detalle.js';
 import { $, $$, h } from './ui/dom.js';
 
-// La entrada del titular es decorativa: si falla, se muestra el texto y el resto de la página sigue.
 try {
   iniciarTitular();
 } catch {
@@ -30,8 +28,7 @@ iniciarNosotros();
 iniciarPortada();
 iniciarDetalle();
 
-// Lo visual arranca sin esperar; las reservas y la carta, cuando se sabe si hay servidor.
-let ultimaCarta = ''; // la última carta recibida del servidor, para repintar solo si cambió
+let ultimaCarta = '';
 const servicio = await elegirServicio();
 aplicarTextosDelModo(servicio);
 if (!servicio.esDemo) await cargarCartaDelServidor();
@@ -44,7 +41,6 @@ const reserva = iniciarReserva(servicio, { alVerGestion: (codigo, contacto) => g
 gestion = iniciarGestion(servicio, reserva);
 iniciarMisReservas(servicio, reserva);
 
-// Otra pestaña reservó o liberó una mesa: el servicio avisa y la interfaz se actualiza.
 window.addEventListener('storage', (e) => servicio.notificarCambioExterno(e.key));
 
 iniciarEstadoLocal(servicio);
@@ -57,7 +53,6 @@ $('[data-creditos]').replaceChildren(...CREDITOS.map((c) =>
     c.licenciaUrl ? h('a', { class: 'underline', href: c.licenciaUrl, target: '_blank', rel: 'noopener license' }, c.licencia) : c.licencia,
   )));
 
-/** Demo (localStorage) o API, según MODO_RESERVAS o ?modo= en la URL. */
 async function elegirServicio() {
   const pedido = new URLSearchParams(location.search).get('modo');
   const modo = ['auto', 'demo', 'api'].includes(pedido) ? pedido : MODO_RESERVAS;
@@ -71,22 +66,15 @@ async function elegirServicio() {
   return reservasDemo;
 }
 
-/** Los textos fijos de la página que dependen de si la reserva llega o no a un servidor. */
 function aplicarTextosDelModo(s) {
   document.documentElement.dataset.modoReservas = s.esDemo ? 'demo' : 'api';
   if (s.esDemo) return;
   $$('[data-texto-api]').forEach((el) => { el.textContent = el.dataset.textoApi; });
-  // Al volver a la pestaña: puede haber reservas confirmadas por el personal u horarios ocupados.
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') s.refrescar();
   });
 }
 
-/**
- * En modo API la carta sale del servidor (la edita el administrador). Se reemplaza el contenido de las
- * listas de js/data/carta.js para que la carta y el detalle la usen sin cambios. Si el
- * servidor no responde, se queda la carta incluida en la página.
- */
 async function cargarCartaDelServidor() {
   try {
     const respuesta = await fetch('/api/v1/carta', { headers: { Accept: 'application/json' }, cache: 'no-store' });
@@ -99,15 +87,10 @@ async function cargarCartaDelServidor() {
     PLATOS.splice(0, PLATOS.length, ...carta.platos.map((p) => ({ ...p, precio: Number(p.precio) })));
     return true;
   } catch {
-    // sin conexión: se usa la carta incluida en la página (o la última que llegó)
     return false;
   }
 }
 
-/**
- * Lo que el administrador cambia en la carta (etiquetas, precios, agotados, platos nuevos) llega a la
- * web abierta sin recargar: se vuelve a pedir al regresar a la pestaña y cada minuto mientras está a la vista.
- */
 function mantenerCartaAlDia() {
   const revisar = async () => {
     if (document.visibilityState === 'visible' && (await cargarCartaDelServidor())) {

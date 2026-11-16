@@ -14,13 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import pe.algarrobo.motor.CodigoError;
 import pe.algarrobo.motor.ErrorReserva;
 
-/**
- * Cuentas del panel: el administrador crea cuentas de personal, las desactiva y reinicia contraseñas;
- * cada persona cambia la suya. Nunca se queda el restaurante sin un administrador activo.
- */
 @Service
 public class UsuariosServicio {
-
     private static final Set<String> ROLES = Set.of("personal", "administrador");
 
     private final JdbcClient jdbc;
@@ -101,7 +96,6 @@ public class UsuariosServicio {
         return listar();
     }
 
-    /** Cada persona cambia su propia contraseña sabiendo la actual. */
     @Transactional
     public void cambiarPropia(UsuarioAdmin.Publico actor, String actual, String nueva) {
         UsuarioAdmin u = usuarios.porId(actor.id()).orElseThrow();

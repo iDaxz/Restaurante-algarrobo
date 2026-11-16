@@ -20,15 +20,8 @@ import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWrite
 
 import jakarta.servlet.http.HttpServletResponse;
 
-/**
- * - API pública (/api/v1/**): abierta, sin cookies ni sesión, con límite por IP. No necesita CSRF.
- * - Panel (/api/v1/admin/**): sesión con cookie HttpOnly + SameSite=Strict y token CSRF (cookie
- *   XSRF-TOKEN que el panel devuelve en la cabecera X-XSRF-TOKEN). Solo /admin/sesion es abierta.
- */
 @Configuration
 public class SeguridadConfig {
-
-    /** Los estilos en línea son atributos style="--i: …" del HTML; los scripts, solo archivos propios. */
     static final String CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
             + "font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
 
@@ -55,7 +48,6 @@ public class SeguridadConfig {
         http
                 .authorizeHttpRequests(a -> a
                         .requestMatchers("/api/v1/admin/sesion").permitAll()
-                        // Ajustes, carta, fotos y cuentas: solo administradores.
                         .requestMatchers("/api/v1/admin/ajustes/**", "/api/v1/admin/carta/**", "/api/v1/admin/fotos/**",
                                 "/api/v1/admin/usuarios/**").hasRole("ADMINISTRADOR")
                         .requestMatchers("/api/v1/admin/**").hasAnyRole("PERSONAL", "ADMINISTRADOR")
@@ -79,7 +71,6 @@ public class SeguridadConfig {
                 .headers(h -> h
                         .referrerPolicy(r -> r.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
                         .frameOptions(f -> f.deny())
-                        // Misma política que vercel.json: nada de scripts en línea ni de otros orígenes.
                         .contentSecurityPolicy(c -> c.policyDirectives(CSP)))
                 .addFilterBefore(limite, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(new CuentaVigenteFiltro(usuarios), org.springframework.security.web.access.ExceptionTranslationFilter.class);

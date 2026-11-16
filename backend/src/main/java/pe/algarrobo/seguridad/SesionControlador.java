@@ -22,14 +22,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 
-/**
- * Inicio y cierre de sesión del panel (JSON).
- * GET devuelve quién está conectado (o null) y deja lista la cookie CSRF para el siguiente POST.
- */
 @RestController
 @RequestMapping("/api/v1/admin/sesion")
 public class SesionControlador {
-
     private final AccesoServicio acceso;
     private final SecurityContextRepository contextos;
     private final CsrfTokenRepository csrf;
@@ -44,7 +39,7 @@ public class SesionControlador {
 
     @GetMapping
     public Map<String, Object> actual(Authentication auth, CsrfToken token) {
-        token.getToken(); // fuerza a que la cookie XSRF-TOKEN se escriba en la respuesta
+        token.getToken();
         Map<String, Object> respuesta = new LinkedHashMap<>();
         respuesta.put("usuario", auth != null && auth.getPrincipal() instanceof UsuarioAdmin.Publico u ? u : null);
         return respuesta;
@@ -56,7 +51,6 @@ public class SesionControlador {
     @PostMapping
     public Map<String, Object> entrar(@RequestBody Credenciales c, HttpServletRequest req, HttpServletResponse res) {
         Authentication auth = acceso.autenticar(c.correo(), c.clave());
-        // Sesión nueva al entrar: un identificador fijado antes del acceso no sirve después.
         HttpSession anterior = req.getSession(false);
         if (anterior != null) anterior.invalidate();
         req.getSession(true);
@@ -72,7 +66,6 @@ public class SesionControlador {
     public record CambioClave(String actual, String nueva) {
     }
 
-    /** Cada persona cambia su propia contraseña (requiere sesión: esta ruta no es pública). */
     @org.springframework.web.bind.annotation.PutMapping("/clave")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cambiarClave(@RequestBody CambioClave c, @org.springframework.security.core.annotation.AuthenticationPrincipal UsuarioAdmin.Publico usuario) {

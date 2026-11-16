@@ -17,13 +17,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/**
- * Mismos casos que tests/disponibilidad.test.js y tests/estados.test.js: el motor de Java y el
- * del navegador tienen que dar las mismas respuestas.
- * Fechas de referencia (2026): martes 3 de noviembre; el lunes 9 el local está cerrado.
- */
 class MotorTest {
-
     static final Reglas REGLAS = new Reglas(
             List.of(new Reglas.Turno("almuerzo", "Almuerzo", LocalTime.of(12, 0), LocalTime.of(16, 30)),
                     new Reglas.Turno("cena", "Cena", LocalTime.of(19, 0), LocalTime.of(23, 0))),
@@ -125,7 +119,7 @@ class MotorTest {
                 assertThat(usadas.add(mesa.get().id())).isTrue();
                 ocupadas.add(new Ocupacion("P" + i, mesa.get().id(), LocalTime.of(20, 0)));
             }
-            assertThat(ocupadas).hasSize(11); // 6 mesas de 2 + 5 de 4
+            assertThat(ocupadas).hasSize(11);
         }
     }
 
@@ -156,7 +150,6 @@ class MotorTest {
         void conPocasCombinacionesLibresQuedaLimitadoYSinNingunaCompleto() {
             List<Ocupacion> casiLleno = new ArrayList<>();
             for (String h : List.of("12:00", "13:30", "19:00", "20:30")) casiLleno.add(ocupa("M14", h));
-            // solo queda libre las 15:00: 1 de 10 horarios, menos del 30 %
             assertThat(motor.estadoDelDia(MIERCOLES, 8, casiLleno, AHORA, null)).isEqualTo("limitado");
 
             List<Ocupacion> lleno = new ArrayList<>();

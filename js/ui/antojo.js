@@ -1,6 +1,3 @@
-// "¿Qué se te antoja?": eliges un antojo y la casa sugiere un plato de la carta.
-// Sin precios (están en la carta, justo debajo). Al cambiar, el plato gira como sobre la mesa.
-// Solo sugiere platos que existen y están disponibles hoy; un antojo sin ninguno no se muestra.
 
 import { PLATOS } from '../data/carta.js';
 import { abrirPlato } from './plato-detalle.js';
@@ -33,7 +30,6 @@ export function iniciarAntojo() {
     raiz.closest('section').hidden = true;
     return;
   }
-  // Las fotos se piden ya, para que el giro no espere a la red.
   antojos.forEach((a) => a.lista.forEach((p) => ponerFoto(new Image(), p.foto, TAMANO_PLATO)));
 
   const foto = $('[data-antojo-foto]', raiz);
@@ -65,7 +61,6 @@ export function iniciarAntojo() {
       mostrar(alAzar(), animar);
     } else {
       const lista = antojos.find((a) => a.id === id).lista;
-      // Volver a tocar el mismo antojo pasa a la siguiente idea.
       estado.indice = mismo ? (estado.indice + 1) % lista.length : 0;
       mostrar(lista[estado.indice], animar);
     }

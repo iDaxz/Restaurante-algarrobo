@@ -17,10 +17,8 @@ import pe.algarrobo.motor.EstadoReserva;
 import pe.algarrobo.motor.Ocupacion;
 import pe.algarrobo.motor.ReservaActiva;
 
-/** Acceso a reservas y retenciones con SQL explícito (JdbcClient). */
 @Repository
 public class ReservaRepositorio {
-
     private final JdbcClient jdbc;
 
     public ReservaRepositorio(JdbcClient jdbc) {
@@ -29,18 +27,12 @@ public class ReservaRepositorio {
 
     // ---------- Bloqueos ----------
 
-    /**
-     * Bloqueo exclusivo hasta el final de la transacción para un día (o un contacto). Quien quiera
-     * reservar o apartar mesa ese día espera su turno: así validar y guardar no se mezclan con otra
-     * petición simultánea. La restricción sin_choques_por_mesa sigue siendo la garantía final.
-     */
     public void bloquear(String clave) {
         jdbc.sql("SELECT pg_advisory_xact_lock(hashtext(?))::text").param(clave).query(String.class).optional();
     }
 
     // ---------- Ocupación ----------
 
-    /** Reservas activas de un día y mesas retenidas vigentes de otras sesiones. */
     public List<Ocupacion> ocupacionDe(LocalDate fecha, String sesionPropia, Instant ahora) {
         return jdbc.sql("""
                 SELECT codigo, mesa_id, hora FROM reservas
@@ -56,7 +48,6 @@ public class ReservaRepositorio {
                 .list();
     }
 
-    /** Ocupación de varios días de una vez (para el calendario de un mes). */
     public List<OcupacionDelDia> ocupacionEntre(LocalDate desde, LocalDate hasta, String sesionPropia, Instant ahora) {
         return jdbc.sql("""
                 SELECT fecha, codigo, mesa_id, hora FROM reservas
@@ -76,7 +67,6 @@ public class ReservaRepositorio {
     public record OcupacionDelDia(LocalDate fecha, Ocupacion ocupacion) {
     }
 
-    /** Reservas activas de un contacto desde ayer (las más antiguas ya no cuentan para las reglas). */
     public List<ReservaActiva> activasDelContacto(String contactoNormalizado, LocalDate desde) {
         return jdbc.sql("""
                 SELECT codigo, fecha, hora, estado FROM reservas
@@ -99,7 +89,6 @@ public class ReservaRepositorio {
         return jdbc.sql("SELECT * FROM reservas WHERE codigo = ?").param(codigo).query(ReservaRepositorio::fila).optional();
     }
 
-    /** Igual que buscar, pero bloquea la fila hasta el final de la transacción. */
     public Optional<ReservaFila> buscarParaActualizar(String codigo) {
         return jdbc.sql("SELECT * FROM reservas WHERE codigo = ? FOR UPDATE").param(codigo).query(ReservaRepositorio::fila).optional();
     }
@@ -146,7 +135,6 @@ public class ReservaRepositorio {
         return jdbc.sql("SELECT mesa_id FROM reservas WHERE codigo_principal = ? ORDER BY mesa_id").param(codigo).query(String.class).list();
     }
 
-    /** Las mesas anexas siguen siempre el estado de su reserva principal. */
     public void cambiarEstadoAnexas(String codigo, EstadoReserva estado) {
         jdbc.sql("UPDATE reservas SET estado = CAST(? AS estado_reserva), actualizada = now() WHERE codigo_principal = ?")
                 .params(estado.texto(), codigo)

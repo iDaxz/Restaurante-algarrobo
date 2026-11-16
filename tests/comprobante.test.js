@@ -1,4 +1,3 @@
-// Pruebas del comprobante que se imprime o se comparte como imagen desde la confirmación y "Mis reservas".
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

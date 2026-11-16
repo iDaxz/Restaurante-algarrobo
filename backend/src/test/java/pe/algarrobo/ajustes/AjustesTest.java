@@ -34,21 +34,14 @@ import jakarta.servlet.http.Cookie;
 import pe.algarrobo.BaseDePrueba;
 import pe.algarrobo.config.ReglasProveedor;
 
-/**
- * Ajustes del panel: solo administradores; ningún cambio deja reservas futuras fuera de horario o
- * sin mesa; la carta y las fotos; las cuentas del personal. Al terminar cada prueba se restaura la
- * configuración inicial (V2) para no afectar a las demás.
- */
 @AutoConfigureMockMvc
 class AjustesTest extends BaseDePrueba {
-
     @Autowired
     MockMvc mvc;
 
     @Autowired
     ReglasProveedor reglas;
 
-    /** Una sesión del panel: cookie de sesión y token CSRF. */
     record Sesion(MockHttpSession http, Cookie xsrf) {
         <B extends AbstractMockHttpServletRequestBuilder<B>> B con(B req) {
             return req.session(http).cookie(xsrf).header("X-XSRF-TOKEN", xsrf.getValue());
@@ -130,12 +123,10 @@ class AjustesTest extends BaseDePrueba {
                 .andExpect(jsonPath("$.codigo").value("CONFLICTO_RESERVAS"))
                 .andExpect(jsonPath("$.mensaje").value(org.hamcrest.Matchers.containsString(codigo)));
 
-        // Cerrar también los martes sí se puede (no hay reservas un martes): la web lo refleja al instante
         mvc.perform(a.con(put("/api/v1/admin/ajustes/politicas")).contentType(MediaType.APPLICATION_JSON).content(POLITICAS.formatted("[1,2]")))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.politicas.diasCerrados.length()").value(2));
         mvc.perform(get("/api/v1/disponibilidad/mes?mes=2026-11&personas=2")).andExpect(jsonPath("$['2026-11-10']").value("cerrado"));
         assertThat(jdbc.sql("SELECT count(*) FROM cambios_config WHERE area = 'politicas'").query(Long.class).single()).isEqualTo(1);
-        // Guardar otra vez lo mismo no deja una entrada falsa en el historial
         mvc.perform(a.con(put("/api/v1/admin/ajustes/politicas")).contentType(MediaType.APPLICATION_JSON).content(POLITICAS.formatted("[1,2]")))
                 .andExpect(status().isOk());
         assertThat(jdbc.sql("SELECT count(*) FROM cambios_config WHERE area = 'politicas'").query(Long.class).single()).isEqualTo(1);
@@ -153,13 +144,13 @@ class AjustesTest extends BaseDePrueba {
         mvc.perform(a.con(put("/api/v1/admin/ajustes/turnos")).contentType(MediaType.APPLICATION_JSON).content(turnos.formatted("23:30")))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/disponibilidad/dia?fecha=2026-11-05&personas=2"))
-                .andExpect(jsonPath("$[-1:].hora").value("22:00")); // última llegada: 23:30 − 90 min
+                .andExpect(jsonPath("$[-1:].hora").value("22:00"));
     }
 
     @Test
     void desactivarUnaMesaConReservasFuturasSeRechazaYUnaLibreSePuede() throws Exception {
         Sesion a = admin();
-        reservar("2026-11-04", "20:00", 8, "987654321"); // ocupa M14, la única de 8
+        reservar("2026-11-04", "20:00", 8, "987654321");
         mvc.perform(a.con(put("/api/v1/admin/ajustes/mesas/M14")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"asientos\":8,\"nombre\":\"Mesa larga\",\"activa\":false}"))
                 .andExpect(status().isConflict());
@@ -242,7 +233,6 @@ class AjustesTest extends BaseDePrueba {
                 .andExpect(content().contentType("image/png"))
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"));
 
-        // Un texto con nombre .png, un SVG y un JPEG falso se rechazan por su contenido
         mvc.perform(a.con(multipart("/api/v1/admin/fotos").file(new MockMultipartFile("archivo", "foto.png", "image/png", "hola".getBytes()))))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.codigo").value("ARCHIVO_INVALIDO"));
         mvc.perform(a.con(multipart("/api/v1/admin/fotos").file(new MockMultipartFile("archivo", "x.svg", "image/svg+xml",
@@ -252,7 +242,6 @@ class AjustesTest extends BaseDePrueba {
                         new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3}))))
                 .andExpect(status().isUnprocessableContent());
 
-        // Un plato puede usar la foto subida; mientras la use, no se puede borrar
         mvc.perform(a.con(put("/api/v1/admin/carta/platos/espesado")).contentType(MediaType.APPLICATION_JSON).content("""
                         {"categoria":"principales","nombre":"Espesado","descripcion":"Guiso de choclo.","precio":38,"foto":"%s"}
                         """.formatted(url)))
@@ -281,11 +270,9 @@ class AjustesTest extends BaseDePrueba {
                         .content("{\"correo\":\"otro@prueba.test\",\"nombre\":\"Otro\",\"rol\":\"personal\",\"clave\":\"corta\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errores.clave").exists());
 
-        // Nadie se desactiva a sí mismo ni deja al restaurante sin administrador
         mvc.perform(a.con(patch("/api/v1/admin/usuarios/" + idAdmin)).contentType(MediaType.APPLICATION_JSON).content("{\"activo\":false}"))
                 .andExpect(status().isBadRequest());
 
-        // El mozo cambia su propia contraseña
         Sesion mozo = entrar("mozo@prueba.test", "clave-del-mozo-123");
         mvc.perform(mozo.con(put("/api/v1/admin/sesion/clave")).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"actual\":\"equivocada-123\",\"nueva\":\"nueva-clave-del-mozo\"}"))
@@ -294,7 +281,6 @@ class AjustesTest extends BaseDePrueba {
                         .content("{\"actual\":\"clave-del-mozo-123\",\"nueva\":\"nueva-clave-del-mozo\"}"))
                 .andExpect(status().isNoContent());
 
-        // Al desactivarlo, su sesión abierta deja de servir en la siguiente petición
         mvc.perform(a.con(patch("/api/v1/admin/usuarios/" + idMozo)).contentType(MediaType.APPLICATION_JSON).content("{\"activo\":false}"))
                 .andExpect(status().isOk());
         mvc.perform(get("/api/v1/admin/reservas?desde=2026-11-03&hasta=2026-11-03").session(mozo.http()))

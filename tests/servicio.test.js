@@ -1,6 +1,3 @@
-// Pruebas del servicio de demostración: el mismo contrato que tendrá la API REST.
-// Cada prueba usa almacenamiento en memoria, reloj fijo, sin latencia y sin la ocupación ficticia sembrada.
-// Dos servicios con el mismo almacenamiento y distinta "sesión" simulan dos pestañas (o dos clientes).
 
 import { test, describe, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -21,7 +18,6 @@ const servicio = (sesion = 'A', extra = {}) => crearServicioDemo({
 
 const datos = (cambios = {}) => ({ nombre: 'Ana Quispe', contacto: '987654321', fecha: MIERCOLES, hora: '20:00', personas: 2, ...cambios });
 
-/** Espera un rechazo con un código concreto y lo devuelve para revisarlo. */
 async function rechaza(promesa, codigo) {
   let error;
   await assert.rejects(promesa, (e) => {
@@ -224,7 +220,7 @@ describe('Buscar y listar', () => {
     const s = servicio();
     const primera = await s.crearReserva(datos({ fecha: '2026-11-05' }));
     const cancelada = await s.crearReserva(datos({ fecha: '2026-11-04' }));
-    const ultima = await s.crearReserva(datos({ fecha: '2026-11-20' })); // más lejana, pero la última en hacerse
+    const ultima = await s.crearReserva(datos({ fecha: '2026-11-20' }));
     await s.cancelarReserva(cancelada.codigo, '987654321');
     const lista = await s.listarMisReservas();
     assert.deepEqual(lista.map((r) => r.codigo), [ultima.codigo, primera.codigo, cancelada.codigo]);
@@ -238,9 +234,9 @@ describe('Historial de "Mis reservas"', () => {
     await s.cancelarReserva(cancelada.codigo, '987654321');
     const activa = await s.crearReserva(datos({ fecha: '2026-11-05' }));
 
-    ahora = { fecha: '2026-12-04', minutos: 600 }; // 30 días después de la cancelada: todavía se ve
+    ahora = { fecha: '2026-12-04', minutos: 600 };
     assert.ok((await s.listarMisReservas()).some((r) => r.codigo === cancelada.codigo));
-    ahora = { fecha: '2026-12-05', minutos: 600 }; // 31 días: se quita (la otra ya pasó, pero 30 días aún no)
+    ahora = { fecha: '2026-12-05', minutos: 600 };
     const lista = await s.listarMisReservas();
     assert.ok(!lista.some((r) => r.codigo === cancelada.codigo));
     assert.ok(lista.some((r) => r.codigo === activa.codigo));

@@ -1,4 +1,3 @@
-// Pruebas de los números de página bajo la carta.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

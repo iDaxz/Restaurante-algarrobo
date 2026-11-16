@@ -148,7 +148,7 @@
       </div>
     </header>
 
-    <!-- Menú móvil: hoja clara que baja bajo la cabecera; la hamburguesa se vuelve una X -->
+    <!-- Menú móvil -->
     <div
       id="menu-movil"
       class="menu-movil lg:hidden"
@@ -235,16 +235,10 @@
     </div>
 
     <main id="contenido">
-      <!-- PORTADA: flyer "Recién del fogón". Una banda diagonal carbón con dos platos y dos bebidas recortados,
-           cada uno con su nombre, origen y descripción (sin precios). Al cargar: dos cápsulas se encuentran en
-           la diagonal, los platos llegan sobre ellas, las bebidas aparecen y al final los textos (CSS).
-           js/ui/portada.js mueve un poco las piezas con el mouse. Imágenes recortadas con fondo transparente en
-           assets/img/portada/ (PNG original y WebP liviano en m/). -->
       <section id="inicio" aria-labelledby="titulo-inicio" class="flyer">
         <div class="mx-auto max-w-7xl px-4 sm:px-8 pt-4 pb-10 lg:pt-6 lg:pb-14">
           <div class="flyer-marco">
           <div class="flyer-escena" data-flyer>
-            <!-- Cada plato va en la punta de su cápsula: entra con ella y siempre queda al final de la franja -->
             <div class="flyer-banda">
               <span class="flyer-capsula flyer-capsula--a">
                 <img class="pieza-foto pieza-plato" data-pieza style="--prof: 1.2" src="assets/img/portada/m/plato-ceviche.webp" width="533" height="360" alt="Ceviche de pescado en un bol negro, con camote, choclo, cancha, cebolla morada y ají." fetchpriority="high" />
@@ -314,7 +308,7 @@
         </div>
       </section>
 
-      <!-- ANTOJO: eliges un antojo y la casa sugiere un plato (sin precios: están en la carta) -->
+      <!-- ANTOJO -->
       <section aria-labelledby="titulo-antojo" class="antojo">
         <div class="mx-auto max-w-7xl px-4 sm:px-8 pt-16 pb-16 lg:pt-24 lg:pb-24 antojo-rejilla" data-antojo>
           <div data-revelar>
@@ -810,7 +804,7 @@
         </div>
       </section>
 
-      <!-- NOSOTROS: el camino de la receta. Una ruta que se dibuja al bajar y fotos que se abren al llegar a cada parada -->
+      <!-- NOSOTROS -->
       <section id="nosotros" aria-labelledby="titulo-nosotros" class="bg-marfil">
         <div class="mx-auto max-w-7xl px-4 sm:px-8 py-16 lg:py-24">
           <div class="nosotros-cabeza" data-revelar>
@@ -863,7 +857,7 @@
           <p class="nosotros-nota">Algarrobo es un restaurante conceptual y esta historia es ficticia, escrita para un proyecto de portafolio. Las fotografías son ilustrativas y no representan un establecimiento real.</p>
         </div>
 
-        <!-- Lo que llega del norte: una tira de fotos; la franja elegida se despliega y cuenta su historia -->
+        <!-- Lo que llega del norte -->
         <div class="despensa">
           <div class="mx-auto max-w-7xl px-4 sm:px-8 py-16 lg:py-20">
             <div class="despensa-cabeza" data-revelar>
@@ -1106,7 +1100,6 @@
       </section>
     </main>
 
-    <!-- Ventana de detalle de un plato (js/ui/plato-detalle.js) -->
     <dialog class="detalle" aria-labelledby="detalle-nombre" data-plato-detalle>
       <div class="detalle-panel">
         <figure class="detalle-media">

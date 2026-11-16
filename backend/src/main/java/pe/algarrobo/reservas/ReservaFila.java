@@ -6,7 +6,6 @@ import java.time.OffsetDateTime;
 
 import pe.algarrobo.motor.EstadoReserva;
 
-/** Una fila de la tabla reservas. */
 public record ReservaFila(
         String codigo,
         LocalDate fecha,
@@ -22,9 +21,7 @@ public record ReservaFila(
         String comentarios,
         OffsetDateTime creada,
         String origen,              // 'web' o 'panel'
-        String codigoPrincipal) {   // solo en las mesas anexas de un grupo grande
-
-    /** Reserva hecha desde el sitio, sin mesas anexas. */
+        String codigoPrincipal) {
     public ReservaFila(String codigo, LocalDate fecha, LocalTime hora, int duracionMinutos, int personas, String mesaId,
                        String turnoId, EstadoReserva estado, String nombre, String contacto, String contactoNormalizado,
                        String comentarios, OffsetDateTime creada) {

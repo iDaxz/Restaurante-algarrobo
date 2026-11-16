@@ -1,5 +1,3 @@
-// Panel del personal: acceso, día (pendientes, agenda y plano de mesas), búsqueda, detalle con historial y
-// reservas registradas por teléfono. Todo sale de la API (js/admin/api.js); nada se guarda en el navegador.
 
 import { RESERVAS } from '../config/restaurante.js';
 import { horariosDelTurno } from '../core/disponibilidad.js';
@@ -9,7 +7,6 @@ import { $, $$, h, ICONOS, plural } from '../ui/dom.js';
 import { iniciarAjustes, iniciarMiCuenta } from './ajustes.js';
 import { api, siSePierdeLaSesion } from './api.js';
 
-// Nombres en el lenguaje del salón: lo que el personal dice, no el nombre técnico del estado.
 const ACCIONES = {
   confirmar: { texto: 'Confirmar', clase: 'btn-primario', hecho: 'Reserva confirmada. El cliente recibe el aviso.' },
   completar: { texto: 'Sí, llegó', clase: 'btn-secundario', hecho: 'Marcada como atendida.' },
@@ -26,7 +23,6 @@ const hoy = () => ahoraLima().fecha;
 
 const llego = (r) => r.fecha < hoy() || (r.fecha === hoy() && aMinutos(r.hora) <= ahoraLima().minutos);
 
-/** Acciones posibles para una reserva, en el orden en que se muestran. */
 function accionesDe(r) {
   if (r.estado === 'pendiente') return ['confirmar', 'cancelar'];
   if (r.estado === 'confirmada') return llego(r) ? ['completar', 'no-asistio', 'cancelar'] : ['cancelar'];
@@ -37,8 +33,6 @@ const estadoChip = (r) => h('span', { class: `chip-estado chip-${r.estado}` }, E
 const mesasTexto = (r) => (r.mesas.length > 1 ? `Mesas ${r.mesas.join(' + ')}` : `Mesa ${r.mesas[0]}`);
 const fmtMomento = new Intl.DateTimeFormat('es-PE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Lima' });
 
-// Aviso flotante abajo al centro: confirma cada guardado o explica un error, esté donde esté la página.
-// Se queda mientras el puntero está encima y se puede cerrar con la X.
 let temporizadorAviso;
 const avisoFlotante = $('[data-aviso]');
 const ocultarAviso = () => { delete avisoFlotante.dataset.visible; };
@@ -50,7 +44,6 @@ function avisar(texto, tipo = 'ok') {
   const region = $('[data-aviso-texto]', avisoFlotante);
   avisoFlotante.dataset.tipo = tipo;
   avisoFlotante.dataset.visible = '';
-  // Se vacía y se reescribe en el siguiente cuadro para que el lector de pantalla lo anuncie aunque se repita.
   region.textContent = '';
   requestAnimationFrame(() => { region.textContent = texto; });
   programarCierre(tipo === 'error' ? 9000 : 6000);
@@ -65,7 +58,6 @@ async function iniciar() {
   try {
     aplicarConfiguracion(await api.configuracion());
   } catch {
-    // sin configuración del servidor se usan los valores por defecto de js/config
   }
   siSePierdeLaSesion(() => mostrarAcceso('Tu sesión terminó. Vuelve a entrar.'));
   let sesion = null;
@@ -103,7 +95,7 @@ $('[data-form-acceso]').addEventListener('submit', async (e) => {
   boton.textContent = 'Entrando…';
   error.textContent = '';
   try {
-    await api.sesion(); // asegura la cookie CSRF antes de enviar
+    await api.sesion();
     const { usuario } = await api.entrar(correo, clave);
     form.reset();
     entrarAlPanel(usuario);
@@ -122,7 +114,6 @@ function entrarAlPanel(usuario) {
   $('[data-acceso]').hidden = true;
   $('[data-panel]').hidden = false;
   $('[data-usuario]').textContent = `${usuario.nombre} · ${usuario.rol}`;
-  // La pestaña Ajustes solo existe para administradores (el servidor también lo exige).
   const esAdministrador = usuario.rol === 'administrador';
   $('[data-vista-boton="ajustes"]').hidden = !esAdministrador;
   if (!esAdministrador && estado.vista === 'ajustes') estado.vista = 'dia';
@@ -151,11 +142,10 @@ function cambiarVista(vista) {
 }
 
 function refrescar() {
-  if (estado.vista === 'ajustes') return null; // no se repinta solo: borraría lo que se está editando
+  if (estado.vista === 'ajustes') return null;
   return estado.vista === 'dia' ? cargarDia() : cargarBusqueda();
 }
 
-// Se actualiza solo cada 30 s mientras la pestaña está visible y no hay un diálogo abierto.
 let refresco = null;
 function programarRefresco() {
   detenerRefresco();
@@ -171,8 +161,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // ---------- Vista del día ----------
-// Pensada para quien empieza: arriba lo que hay que hacer (con instrucciones), en medio la agenda
-// para consultar y al lado el plano de mesas a la hora elegida.
 
 $('[data-dia-anterior]').addEventListener('click', () => irADia(sumarDias(estado.fecha, -1)));
 $('[data-dia-siguiente]').addEventListener('click', () => irADia(sumarDias(estado.fecha, 1)));
@@ -184,7 +172,6 @@ $('[data-plano-hora]').addEventListener('change', (e) => {
   pintarPlano(estado.reservasDia);
 });
 
-// La guía rápida queda abierta hasta que la persona la cierre (se recuerda en este navegador).
 const guia = $('[data-guia]');
 try {
   guia.open = localStorage.getItem('algarrobo.panel.guia') !== 'cerrada';
@@ -226,7 +213,6 @@ async function cargarDia() {
 const esActiva = (r) => ['pendiente', 'confirmada', 'completada'].includes(r.estado);
 const personasDe = (lista) => lista.filter(esActiva).reduce((n, r) => n + r.personas, 0);
 
-/** Una línea en lenguaje llano: cuántas reservas y personas se esperan, y por turno. */
 function pintarResumen(reservas) {
   const activas = reservas.filter(esActiva);
   const porTurno = RESERVAS.turnos.map((t) => {
@@ -242,7 +228,6 @@ function pintarResumen(reservas) {
 
 // ----- Pendientes: la lista de tareas -----
 
-/** Confirmadas cuya hora de llegada ya pasó y nadie marcó si vinieron. */
 const sinMarcar = (r) => r.estado === 'confirmada' && llego(r);
 
 function pintarTareas(reservas) {
@@ -276,7 +261,7 @@ function pintarTareas(reservas) {
   );
 }
 
-// ----- Agenda: para consultar (las acciones están en Pendientes y en el detalle) -----
+// ----- Agenda -----
 
 function pintarAgenda(reservas, fecha) {
   const agenda = $('[data-agenda]');
@@ -299,7 +284,6 @@ function pintarAgenda(reservas, fecha) {
       return h('section', { class: 'turno-dia' }, cabeza,
         h('p', { class: 'turno-vacio' }, turno.id === 'almuerzo' ? 'Sin reservas en el almuerzo.' : `Sin reservas en la ${turno.nombre.toLowerCase()}.`));
     }
-    // Una línea "Ahora" entre la última reserva que ya llegó y la siguiente (solo hoy).
     const filas = [];
     let marcado = minutoActual === null || minutoActual < aMinutos(turno.inicio) || minutoActual > aMinutos(turno.fin);
     for (const r of delTurno) {
@@ -314,7 +298,6 @@ function pintarAgenda(reservas, fecha) {
   }));
 }
 
-/** Fila de la agenda: toda la fila abre el detalle. Sin botones, para consultar sin miedo a equivocarse. */
 function filaAgenda(r) {
   return h('button', { type: 'button', class: `fila-agenda estado-${r.estado}`, onclick: () => abrirDetalle(r.codigo) },
     h('span', { class: 'fila-agenda-hora' }, r.hora),
@@ -330,7 +313,6 @@ function filaAgenda(r) {
 
 // ----- Plano de mesas -----
 
-/** Horarios del día en el selector; por defecto, el actual o el próximo (hoy) o el primero con reservas. */
 function prepararPlano(fecha) {
   const select = $('[data-plano-hora]');
   const horas = RESERVAS.turnos.flatMap((t) => horariosDelTurno(t).map((hora) => ({ hora, turno: t })));
@@ -345,7 +327,6 @@ function prepararPlano(fecha) {
     ...horariosDelTurno(t).map((hora) => h('option', { value: hora, selected: hora === estado.horaPlano }, hora)))));
 }
 
-/** Qué reserva ocupa cada mesa a la hora elegida (llegó hace menos de la duración de una reserva). */
 function pintarPlano(reservas) {
   const minuto = aMinutos(estado.horaPlano);
   const ocupantes = new Map();
@@ -365,7 +346,6 @@ function pintarPlano(reservas) {
       return h('li', {}, h('button', {
         type: 'button', class: `mesa-plano libre asientos-${m.asientos}`,
         onclick: () => abrirNueva({ fecha: estado.fecha, hora: estado.horaPlano, mesa: m.id, personas: m.asientos }),
-        // El nombre accesible empieza con lo que se ve en la mesa (control por voz) y luego agrega el detalle.
         'aria-label': `${m.id} ${m.asientos} asientos Libre. ${m.nombre ? `${m.nombre}. ` : ''}Reservar esta mesa`,
       }, h('span', { class: 'mesa-plano-id' }, m.id), ' ', h('span', { class: 'mesa-plano-dato' }, `${m.asientos} asientos`),
       ' ', h('span', { class: 'mesa-plano-estado' }, 'Libre')));
@@ -397,8 +377,6 @@ async function ejecutar(codigo, accion, motivo, boton) {
 }
 
 // ---------- Buscar ----------
-// Encontrar una reserva (alguien llama), revisar lo que falta confirmar en otros días y el historial.
-// Las filas no tienen botones: se abre el detalle, donde están todas las acciones.
 
 const LISTAS = {
   pendientes: { titulo: 'por confirmar en los próximos 60 días', filtro: () => ({ desde: hoy(), hasta: sumarDias(hoy(), 60), estado: 'pendiente' }) },
@@ -451,7 +429,6 @@ async function cargarBusqueda() {
       : 'No hay reservas en esta lista.'));
     return;
   }
-  // Agrupadas por día, para leerlas como un calendario.
   const dias = [...new Set(reservas.map((r) => r.fecha))];
   lista.replaceChildren(...dias.map((dia) => h('section', { 'aria-label': formatoLargo(dia) },
     h('h3', { class: 'dia-busqueda' }, dia === hoy() ? `Hoy, ${formatoLargo(dia).toLowerCase()}` : formatoLargo(dia)),
@@ -467,7 +444,6 @@ async function cargarBusqueda() {
 
 // ---------- Diálogos ----------
 
-/** Quién abrió cada diálogo, para devolverle el foco al cerrarlo (navegación con teclado). */
 const abridores = new WeakMap();
 
 function abrirDialogo(dialogo) {
@@ -495,7 +471,6 @@ function devolverFoco(dialogo) {
     abridor.focus({ preventScroll: true });
     return;
   }
-  // Si la vista se repintó (por ejemplo, tras cancelar), el foco va al título de la vista actual.
   const titulo = $(`[data-vista="${estado.vista}"] h1`);
   if (titulo) {
     titulo.setAttribute('tabindex', '-1');
@@ -587,7 +562,6 @@ function pintarDetalle({ reserva: r, historial, avisos }, { cancelar }) {
 const formNueva = $('[data-form-nueva]');
 $$('[data-nueva-reserva]').forEach((b) => b.addEventListener('click', () => abrirNueva()));
 
-/** Abre el formulario; desde el plano llega con fecha, hora, mesa y personas ya elegidas. */
 async function abrirNueva(previo = {}) {
   formNueva.reset();
   $$('[data-error]', formNueva).forEach((p) => { p.textContent = ''; });
@@ -604,7 +578,6 @@ async function abrirNueva(previo = {}) {
   if (previo.mesa) $(`input[name="mesas"][value="${previo.mesa}"]:not([disabled])`, formNueva)?.click();
 }
 
-// El error de un campo desaparece en cuanto la persona lo corrige (no hace falta volver a enviar).
 formNueva.addEventListener('input', (e) => {
   const campo = e.target.name;
   const error = campo && $(`[data-error="${campo}"]`, formNueva);

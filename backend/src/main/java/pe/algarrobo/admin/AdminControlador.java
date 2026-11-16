@@ -20,11 +20,9 @@ import pe.algarrobo.motor.ErrorReserva;
 import pe.algarrobo.motor.EstadoReserva;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 
-/** API del panel. Todas las rutas exigen sesión del personal (SeguridadConfig) y token CSRF al modificar. */
 @RestController
 @RequestMapping("/api/v1/admin")
 public class AdminControlador {
-
     private static final Map<String, EstadoReserva> ACCIONES = Map.of(
             "confirmar", EstadoReserva.CONFIRMADA,
             "completar", EstadoReserva.COMPLETADA,

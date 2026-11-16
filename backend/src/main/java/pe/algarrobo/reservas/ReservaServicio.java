@@ -33,14 +33,8 @@ import pe.algarrobo.motor.Ocupacion;
 import pe.algarrobo.motor.Reglas;
 import pe.algarrobo.motor.Solicitud;
 
-/**
- * Casos de uso de la persona que reserva. Cada operación que escribe va en una transacción y
- * bloquea el día (y el contacto) antes de validar: así dos peticiones simultáneas no pueden
- * llevarse la misma mesa ni saltarse el límite de reservas por contacto.
- */
 @Service
 public class ReservaServicio {
-
     private static final Logger log = LoggerFactory.getLogger(ReservaServicio.class);
     private static final String ALFABETO = "ACDEFGHJKMNPQRTUVWXY34679";
     private static final SecureRandom AZAR = new SecureRandom();
@@ -93,7 +87,6 @@ public class ReservaServicio {
         return reglas.motor().buscarAlternativas(fecha, hora, personas, ocupacion(sesion), ahora(), excluir);
     }
 
-    /** Para "Hoy en la cocina": mesas libres en el mejor horario restante de cada turno de hoy. */
     @Transactional(readOnly = true)
     public Map<String, Object> resumenDeHoy() {
         Motor motor = reglas.motor();
@@ -146,7 +139,6 @@ public class ReservaServicio {
         return resumen;
     }
 
-    /** Estado de cada mesa a esa hora para el plano (lo que aparta esta misma sesión cuenta como libre). */
     @Transactional(readOnly = true)
     public List<Motor.EstadoMesa> mesasALaHora(LocalDate fecha, String hora, int personas, String excluir, String sesion) {
         Motor motor = reglas.motor();
@@ -161,12 +153,10 @@ public class ReservaServicio {
     public record Retencion(String id, String mesa, long expira) {
     }
 
-    /** Aparta una mesa unos minutos para esta sesión (reemplaza su retención anterior). */
     @Transactional
     public Retencion retenerMesa(Solicitud s, String excluir, String sesion) {
         Motor motor = reglas.motor();
         exigirSesion(sesion);
-        // Se validan fecha, hora y personas con las reglas de siempre (nombre y contacto aún no hacen falta).
         Solicitud parcial = new Solicitud("Reserva", "999999999", s.fecha(), s.hora(), s.personas(), "", null);
         Motor.Validacion previa = motor.validarSolicitud(parcial, f -> List.of(), ahora(), excluir);
         if (!previa.ok()) throw new ErrorReserva(previa.codigo(), "No pudimos apartar la mesa.", previa.errores(), null);
@@ -176,7 +166,6 @@ public class ReservaServicio {
         var ocupacion = repo.ocupacionDe(previa.fecha(), sesion, reloj.instant());
         java.util.Optional<pe.algarrobo.motor.Reglas.Mesa> mesa;
         if (s.mesaElegida() != null) {
-            // La mesa que la persona tocó en el plano: mismas reglas que al reservar.
             Motor.Validacion elegida = motor.validarSolicitud(new Solicitud("Reserva", "999999999", s.fecha(), s.hora(), s.personas(), "", s.mesa()),
                     f -> ocupacion, ahora(), excluir);
             if (!elegida.ok()) throw new ErrorReserva(elegida.codigo(), elegida.errores().getOrDefault("mesa", "No pudimos apartar esa mesa."), elegida.errores(), null);
@@ -215,7 +204,6 @@ public class ReservaServicio {
         Motor motor = reglas.motor();
         Ahora ahora = ahora();
         String normalizado = Motor.normalizarContacto(s.contacto());
-        // Primero el contacto y luego el día, siempre en este orden para no bloquearse entre sí.
         repo.bloquear("contacto:" + normalizado);
         Motor.Validacion v = motor.validarSolicitud(s, f -> {
             repo.bloquear("dia:" + f);
@@ -261,7 +249,6 @@ public class ReservaServicio {
                 cambios.mesa());
         String normalizado = Motor.normalizarContacto(s.contacto());
 
-        // Contactos y días en orden fijo para evitar bloqueos cruzados.
         new TreeSet<>(List.of(actual.contactoNormalizado(), normalizado)).forEach(c -> repo.bloquear("contacto:" + c));
         Motor.Validacion v = motor.validarSolicitud(s, f -> {
             repo.bloquear("dia:" + f);
@@ -271,7 +258,6 @@ public class ReservaServicio {
 
         motor.validarReglasDeContacto(v.fecha(), v.hora(), repo.activasDelContacto(normalizado, ahora.fecha().minusDays(1)), ahora, actual.codigo());
 
-        // Modificar no es una transición: es una nueva solicitud sobre la misma reserva y vuelve a pendiente.
         ReservaFila cambiada = new ReservaFila(actual.codigo(), v.fecha(), v.hora(), motor.reglas().duracionMinutos(),
                 s.personas(), v.mesa().id(), motor.turnoDeHora(s.hora()).orElseThrow().id(), EstadoReserva.PENDIENTE,
                 s.nombre().strip(), s.contacto().strip(), normalizado, comentarios(s), actual.creada(), actual.origen(), null);
@@ -298,7 +284,6 @@ public class ReservaServicio {
 
     // ---------- Ayudas ----------
 
-    /** La reserva solo se entrega si el contacto coincide (el código solo no basta). */
     private ReservaFila propia(String codigo, String contacto, boolean bloquear) {
         String limpio = codigo == null ? "" : codigo.strip().toUpperCase();
         var fila = bloquear ? repo.buscarParaActualizar(limpio) : repo.buscar(limpio);
@@ -327,10 +312,6 @@ public class ReservaServicio {
         throw new ErrorReserva(v.codigo(), mensaje, v.errores(), alternativas);
     }
 
-    /**
-     * Si aun así otra transacción ganó la mesa, la base lo impide (sin_choques_por_mesa) y se responde
-     * HORARIO_LLENO. Tras ese error PostgreSQL anula la transacción, así que aquí no se calculan alternativas.
-     */
     private void guardar(Runnable escritura, Solicitud s) {
         try {
             escritura.run();
@@ -365,7 +346,6 @@ public class ReservaServicio {
         }
     }
 
-    /** Avisos SIMULADOS: se guardan y se escriben en el log, pero no se envían (ver tabla avisos). */
     public void avisar(ReservaFila r, String motivo, String plantilla) {
         String mensaje = plantilla.formatted(r.codigo(), r.fecha(), Motor.aHora(Motor.aMinutos(r.hora())));
         repo.registrarAviso(r.codigo(), motivo, r.contacto(), mensaje);

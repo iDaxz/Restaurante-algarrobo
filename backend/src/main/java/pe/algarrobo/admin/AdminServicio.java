@@ -30,18 +30,10 @@ import pe.algarrobo.reservas.ReservaRepositorio;
 import pe.algarrobo.reservas.ReservaServicio;
 import pe.algarrobo.seguridad.UsuarioAdmin;
 
-/**
- * Lo que hace el personal: ver reservas, cambiar su estado (con historial de quién y cuándo) y
- * registrar reservas que llegan por teléfono, incluidos grupos grandes que juntan varias mesas.
- */
 @Service
 public class AdminServicio {
-
-    /** Máximo de personas que el personal puede registrar en una reserva (varias mesas juntas). */
     static final int MAX_PERSONAS_PANEL = 60;
-    /** Rango máximo de un listado (una semana o un mes, con margen). */
     static final int MAX_DIAS_LISTADO = 62;
-    /** Al buscar por texto (código, nombre o contacto) se puede abarcar un año: los resultados son pocos. */
     static final int MAX_DIAS_BUSQUEDA = 366;
 
     private final AdminRepositorio consultas;
@@ -90,7 +82,6 @@ public class AdminServicio {
     public record MesaDisponible(String id, int asientos, String nombre, boolean libre) {
     }
 
-    /** Todas las mesas activas y si están libres a esa hora (para elegirlas en la reserva manual). */
     @Transactional(readOnly = true)
     public List<MesaDisponible> mesas(LocalDate fecha, String hora) {
         Motor motor = reglas.motor();
@@ -136,15 +127,9 @@ public class AdminServicio {
                                 String comentarios, List<String> mesas) {
     }
 
-    /**
-     * Reserva tomada por teléfono: queda confirmada. Usa las reglas de fechas, horarios y mesas libres,
-     * pero no el límite de personas en línea ni el de reservas por contacto. Para grupos grandes, el
-     * personal elige las mesas que se juntan; si no elige, se asigna la mesa libre más pequeña que sirva.
-     */
     @Transactional
     public Detalle crearManual(ReservaManual m, UsuarioAdmin.Publico usuario) {
         Reglas base = reglas.reglas();
-        // Mismas reglas, pero sin tope de personas en línea, con ventana de un año y sin límite de holgura.
         Motor flexible = new Motor(new Reglas(base.turnos(), base.mesas(), base.diasCerrados(), base.duracionMinutos(),
                 base.intervaloMinutos(), 365, base.minPersonas(), MAX_PERSONAS_PANEL, 100, base.horasParaCambios(),
                 base.toleranciaMinutos(), base.umbralLimitado(), Integer.MAX_VALUE, base.retencionMinutos(), base.fechasCerradas()));
@@ -212,7 +197,6 @@ public class AdminServicio {
                     "Las mesas elegidas suman %d asientos y vienen %d personas.".formatted(asientos, personas),
                     Map.of("mesas", "Faltan %d asientos.".formatted(personas - asientos)), null);
         }
-        // La mesa principal es la más grande; las demás quedan como anexas.
         elegidas.sort(Comparator.comparingInt(Reglas.Mesa::asientos).reversed());
         return elegidas;
     }

@@ -42,23 +42,21 @@ Las cuentas y las contraseñas las crea y escribe la persona dueña del proyecto
    | `ALGARROBO_ADMIN_CLAVE` | una contraseña **nueva**, de 12 caracteres o más |
 
    El administrador se crea solo la primera vez (si la base no tiene usuarios).
-5. Al terminar, Render da una dirección como `https://algarrobo-api.onrender.com`. Comprueba que `…/api/v1/configuracion` responde.
+5. Al terminar, Render da la dirección de la API (en este proyecto, `https://restaurante-algarrobo.onrender.com`). Comprueba que `…/api/v1/configuracion` responde.
 
 ## 4. Vercel (web)
 
-1. En `vercel.json` cambia `ALGARROBO-API` por el nombre real del servicio de Render, y sube el cambio:
-
-   ```bash
-   git commit -am "Apunta /api a Render"
-   git push
-   ```
+1. `vercel.json` ya reenvía `/api` a `https://restaurante-algarrobo.onrender.com`. Si el servicio de Render cambia de nombre, actualiza esa dirección y sube el cambio.
 
 2. **Add New → Project** → importa el repositorio. **Framework Preset:** Other. Sin comando de build; directorio de salida: la raíz. Deploy.
 3. Abre la dirección de Vercel: la web debe decir que está conectada (modo API) y el panel estar en `/admin`.
 
 ## 5. Mantener la API despierta (opcional)
 
-El plan gratuito de Render apaga la API tras 15 minutos sin visitas. En GitHub → **Settings → Secrets and variables → Actions → Variables**, crea `API_URL` con la dirección de Render: la tarea `.github/workflows/despertar-api.yml` la consultará cada 10 minutos.
+El plan gratuito de Render apaga la API tras 15 minutos sin visitas. Dos ayudas, ya configuradas en este proyecto:
+
+- **UptimeRobot:** un monitor HTTP consulta `https://restaurante-algarrobo.onrender.com/api/v1/configuracion` cada 5 minutos y avisa por correo si cae. Es lo que la mantiene despierta.
+- **GitHub Actions (respaldo):** la variable de repositorio `API_URL` (Settings → Secrets and variables → Actions → Variables) activa `.github/workflows/despertar-api.yml`. GitHub ejecuta estas tareas con retraso, así que sola no basta.
 
 ## Después de desplegar
 

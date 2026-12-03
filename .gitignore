@@ -9,3 +9,4 @@ backend/target/
 .claude/settings.local.json
 backend/HELP.md
 .claude/
+.impeccable/hook.cache.json

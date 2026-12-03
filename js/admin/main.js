@@ -113,7 +113,7 @@ function entrarAlPanel(usuario) {
   estado.usuario = usuario;
   $('[data-acceso]').hidden = true;
   $('[data-panel]').hidden = false;
-  $('[data-usuario]').textContent = `${usuario.nombre} · ${usuario.rol}`;
+  $('[data-usuario]').textContent = `${usuario.nombre} · ${usuario.rol === 'administrador' ? 'Administrador' : 'Personal'}`;
   const esAdministrador = usuario.rol === 'administrador';
   $('[data-vista-boton="ajustes"]').hidden = !esAdministrador;
   if (!esAdministrador && estado.vista === 'ajustes') estado.vista = 'dia';

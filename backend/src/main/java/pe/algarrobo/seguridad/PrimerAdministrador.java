@@ -22,7 +22,7 @@ public class PrimerAdministrador implements ApplicationRunner {
     public PrimerAdministrador(UsuariosRepositorio usuarios, PasswordEncoder cifrado,
                                @Value("${algarrobo.admin.correo:}") String correo,
                                @Value("${algarrobo.admin.clave:}") String clave,
-                               @Value("${algarrobo.admin.nombre:Administración}") String nombre) {
+                               @Value("${algarrobo.admin.nombre:Daxz}") String nombre) {
         this.usuarios = usuarios;
         this.cifrado = cifrado;
         this.correo = correo.strip().toLowerCase();
